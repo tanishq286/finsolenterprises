@@ -141,7 +141,7 @@ describe("NseInfoProvider", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("sends the key only as a Bearer header and the query as URL parameters", async () => {
+  it("sends the key only in the X-API-Key header and the query as URL parameters", async () => {
     const { fn, calls } = scriptedFetch([ok({ results: [HOLDING] })]);
     const a = await new NseInfoProvider(CONFIG, fn).search(Q);
     expect(a.status).toMatchObject({ source: "nseinfo", status: "ok", count: 1 });
@@ -154,7 +154,8 @@ describe("NseInfoProvider", () => {
     expect(url.searchParams.get("state")).toBe("MAHARASHTRA");
     expect(calls[0]!.url).not.toContain("sk_test_secret");
     const headers = calls[0]!.init.headers as Record<string, string>;
-    expect(headers.Authorization).toBe("Bearer sk_test_secret");
+    expect(headers["X-API-Key"]).toBe("sk_test_secret");
+    expect(headers).not.toHaveProperty("Authorization");
   });
 
   it("answers a repeat query from the cache, whatever its case or spacing", async () => {
