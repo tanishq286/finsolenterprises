@@ -99,7 +99,7 @@ export function CompanyDirectory({ companies }: { companies: DirectoryCompany[] 
 
       {sections.length === 0 ? (
         <p className="panel p-5 text-fg-2">
-          No company matches that filter. Try fewer letters, or start the 3-Minute Check with the
+          No company matches that filter. Try fewer letters, or start a Recovery Trace with the
           investor&apos;s name above.
         </p>
       ) : (

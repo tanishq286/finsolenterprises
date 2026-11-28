@@ -1,3 +1,4 @@
+import { TRACE_PATH } from "@/components/site/cta";
 import { Wordmark } from "@/components/brand/wordmark";
 import { NavLinks, type NavItem } from "@/components/site/nav-links";
 import { AccountLink } from "@/components/auth/account-link";
@@ -5,7 +6,7 @@ import { SignOutButton } from "@/components/auth/sign-out-button";
 import { getViewer, isStaffRole } from "@/lib/api/server";
 
 const PUBLIC_NAV: NavItem[] = [
-  { href: "/search", label: "3-Minute Check" },
+  { href: TRACE_PATH, label: "Recovery Trace" },
   { href: "/calculator", label: "Calculator" },
 ];
 
@@ -25,18 +26,18 @@ export async function AppHeader() {
                 { href: "/admin/ingestion", label: "Imports" },
                 { href: "/admin/coverage", label: "Coverage" },
               ]),
-          { href: "/search", label: "Search" },
+          { href: TRACE_PATH, label: "Recovery Trace" },
         ]
       : viewer.role === "ASSOCIATE_PARTNER"
         ? [
             { href: "/partners/dashboard", label: "Partner desk" },
             { href: "/portal", label: "Referred cases" },
-            { href: "/search", label: "Search" },
+            { href: TRACE_PATH, label: "Recovery Trace" },
           ]
         : [
             { href: "/portal", label: "My cases" },
             { href: "/traces", label: "My traces" },
-            { href: "/search", label: "3-Minute Check" },
+            { href: TRACE_PATH, label: "Recovery Trace" },
             { href: "/calculator", label: "Calculator" },
           ];
   return (

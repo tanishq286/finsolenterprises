@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { VaultCard } from "@/components/ui/vault-card";
 import { UnclaimedSearchForm } from "@/components/search/unclaimed-search-form";
 import { LiveCounters } from "@/components/search/live-counters";
-import { CHECK_CTA } from "@/components/site/cta";
+import { CHECK_CTA, TRACE_PATH } from "@/components/site/cta";
 import { HeroReveal } from "@/components/marketing/hero-reveal";
 import { RouteField } from "@/components/marketing/route-field";
 import { Stages, type Stage } from "@/components/marketing/scroll-choreo";
@@ -89,7 +89,7 @@ const FRAUD_RULES = [
 export default function LandingPage() {
   return (
     <PageTransition>
-      {/* The first viewport: the promise and the 3-Minute Check. */}
+      {/* The first viewport: the promise and the Recovery Trace. */}
       <section
         aria-labelledby="hero-heading"
         className="relative isolate overflow-hidden border-b border-(--glass-border)"
@@ -336,7 +336,7 @@ export default function LandingPage() {
             </div>
             <Magnetic>
               <Button asChild size="lg" className="sheen whitespace-nowrap">
-                <Link href="/search" transitionTypes={["nav-forward"]}>
+                <Link href={TRACE_PATH} transitionTypes={["nav-forward"]}>
                   {CHECK_CTA}
                   <ArrowRightIcon aria-hidden="true" />
                 </Link>

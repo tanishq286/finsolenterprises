@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MailIcon } from "lucide-react";
 import { BRAND, BRAND_DESKS } from "@finsol/shared";
 
+import { TRACE_PATH } from "@/components/site/cta";
 import { Wordmark } from "@/components/brand/wordmark";
 import { cn } from "@/lib/utils";
 
@@ -9,8 +10,7 @@ const LINK_GROUPS: { title: string; links: [href: string, label: string][] }[] =
   {
     title: "Check & recover",
     links: [
-      ["/search", "3-Minute Check"],
-      ["/deeper-trace", "Deeper Trace"],
+      [TRACE_PATH, "Recovery Trace"],
       ["/calculator", "Calculator"],
       ["/services", "Services"],
     ],

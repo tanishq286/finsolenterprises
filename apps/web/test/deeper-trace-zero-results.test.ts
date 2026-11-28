@@ -11,7 +11,7 @@ const visible = (path: string) =>
     .replace(/\s+/g, " ");
 
 describe("zero-result search and the Deeper Trace intake", () => {
-  const page = visible("../app/(marketing)/search/page.tsx");
+  const page = visible("../app/(marketing)/recovery-trace/page.tsx");
   const trace = visible("../components/search/deeper-trace.tsx");
 
   it("shows the reassurance card and the trace form instead of a blank result", () => {
@@ -31,7 +31,8 @@ describe("zero-result search and the Deeper Trace intake", () => {
   it("asks for the investor, companies, years, addresses and certificate status in step 1", () => {
     for (const label of [
       "Deceased / Investor Full Name",
-      "Suspected Companies",
+      "Company",
+      "Alternate or family names (optional)",
       "Approximate Investment Years",
       "Known Addresses or Old Cities / States",
       "Physical Share Certificate Status",

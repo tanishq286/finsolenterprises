@@ -9,7 +9,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Unclaimed shares by company",
   description:
-    "Unclaimed shares and dividends recovered company by company by Finsol Enterprises: bonus and split history, the latest available prices and a free 3-Minute Check.",
+    "Unclaimed shares and dividends recovered company by company by Finsol Enterprises: bonus and split history, the latest available prices and a free Recovery Trace.",
   alternates: { canonical: "/unclaimed-shares" },
 };
 
@@ -22,7 +22,7 @@ export default async function CompanyIndexPage() {
       </h1>
       <p className="mt-4 max-w-[62ch] text-lg text-fg-2">
         How bonuses and splits have grown an old holding, and what it is worth today. Pick a
-        company, or start the 3-Minute Check with the investor&apos;s name.
+        company, or start a Recovery Trace with the investor&apos;s name.
       </p>
       <UnclaimedSearchForm className="mt-8 max-w-[56rem]" compact />
       <div className="mt-14">

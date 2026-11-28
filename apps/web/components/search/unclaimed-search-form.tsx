@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { SearchSubmitButton } from "@/components/search/submit-button";
 import { Select } from "@/components/ui/select";
 import { StateOptions } from "@/components/search/state-options";
-import { CHECK_CTA } from "@/components/site/cta";
+import { CHECK_CTA, TRACE_PATH } from "@/components/site/cta";
 import { cn } from "@/lib/utils";
 
 export interface SearchDefaults {
@@ -18,8 +18,8 @@ export interface SearchDefaults {
 }
 
 /**
- * The 3-Minute Check: a name and a state, nothing else. No folio, PAN or
- * certificate number; people rarely have them. A plain GET form to /search,
+ * Stage 1 of the Recovery Trace: a name and a state, nothing else. No folio,
+ * PAN or certificate number; people rarely have them. A plain GET form to /recovery-trace,
  * so it works without JavaScript (the joint holder and company fields are a <details>).
  */
 export function UnclaimedSearchForm({
@@ -34,8 +34,8 @@ export function UnclaimedSearchForm({
   const id = compact ? "s-compact" : "s";
   return (
     <Form
-      action="/search"
-      aria-label="Start the 3-Minute Check"
+      action={TRACE_PATH}
+      aria-label="Start the Recovery Trace"
       className={cn("vault-glass relative rounded-[20px] p-4 sm:p-5", className)}
     >
       <span

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { KeyRoundIcon, LoaderCircleIcon, MailIcon, ShieldCheckIcon } from "lucide-react";
 import type { Role } from "@finsol/shared";
 
+import { DEEPER_TRACE_HREF, TRACE_PATH } from "@/components/site/cta";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -177,11 +178,11 @@ export function LoginForm({
           <p className="text-sm text-fg-2">
             Sign-in is limited to the Finsol Enterprises owner and is paused while email codes
             are being connected. You can still{" "}
-            <Link href="/search" className="link">
+            <Link href={TRACE_PATH} className="link">
               search unclaimed records
             </Link>{" "}
             and{" "}
-            <Link href="/deeper-trace" className="link">
+            <Link href={DEEPER_TRACE_HREF} className="link">
               request a Deeper Trace
             </Link>{" "}
             without an account.

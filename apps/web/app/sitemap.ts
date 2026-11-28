@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   return [
     { url: `${SITE_URL}/`, lastModified: now, priority: 1 },
-    { url: `${SITE_URL}/search`, lastModified: now, priority: 0.9 },
+    { url: `${SITE_URL}/recovery-trace`, lastModified: now, priority: 0.9 },
     { url: `${SITE_URL}/calculator`, lastModified: now, priority: 0.8 },
     { url: `${SITE_URL}/services`, lastModified: now, priority: 0.8 },
     { url: `${SITE_URL}/unclaimed-shares`, lastModified: now, priority: 0.8 },

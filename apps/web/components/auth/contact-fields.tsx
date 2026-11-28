@@ -11,6 +11,7 @@ import {
   SearchIcon,
 } from "lucide-react";
 
+import { DEEPER_TRACE_HREF, TRACE_PATH } from "@/components/site/cta";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -183,8 +184,8 @@ export function SignInFallback({ message }: { message: string }) {
 
   const routes = [
     { href: "/calculator", Icon: FileTextIcon, label: "Download a Valuation Dossier" },
-    { href: "/deeper-trace", Icon: FileSearchIcon, label: "Request a Deeper Trace" },
-    { href: "/search", Icon: SearchIcon, label: "Run the free 3-Minute Check" },
+    { href: DEEPER_TRACE_HREF, Icon: FileSearchIcon, label: "Request a Deeper Trace" },
+    { href: TRACE_PATH, Icon: SearchIcon, label: "Start the free Recovery Trace" },
   ];
   return (
     <div data-testid="otp-paused" className="grid gap-5">

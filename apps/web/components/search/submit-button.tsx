@@ -5,7 +5,7 @@ import { LoaderCircleIcon, SearchIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-/** The 3-Minute Check button: a spinner and disabled while the results page loads. */
+/** The Recovery Trace button: a spinner and disabled while the results page loads. */
 export function SearchSubmitButton({
   children,
   className,

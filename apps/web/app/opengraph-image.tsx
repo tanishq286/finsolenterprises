@@ -162,7 +162,7 @@ export default function Image() {
               </span>
             </div>
             <div style={{ display: "flex" }}>recovered for you.</div>
-            <div style={{ display: "flex", color: FG3 }}>Start a 3-Minute Check.</div>
+            <div style={{ display: "flex", color: FG3 }}>Start a free Recovery Trace.</div>
           </div>
         </div>
 

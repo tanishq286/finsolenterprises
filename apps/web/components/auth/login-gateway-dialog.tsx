@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRightIcon, LockKeyholeIcon } from "lucide-react";
 
+import { DEEPER_TRACE_HREF } from "@/components/site/cta";
 import { LoginForm, useSignInStatus } from "@/components/auth/login-form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -50,7 +51,7 @@ export function LoginGatewayDialog({
             </DialogDescription>
             <div className="mt-5 grid gap-4">
               <Button asChild size="lg">
-                <Link href="/deeper-trace" onClick={() => onOpenChange(false)}>
+                <Link href={DEEPER_TRACE_HREF} onClick={() => onOpenChange(false)}>
                   Request a Deeper Trace
                   <ArrowRightIcon aria-hidden="true" />
                 </Link>
