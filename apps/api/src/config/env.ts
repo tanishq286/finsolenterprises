@@ -100,6 +100,17 @@ const schema = z
     FINSOL_PROXY_SECRET: z.string().min(32).optional(),
     /** Neon's direct (non-PgBouncer) URL, used by the search pool's session settings. */
     DATABASE_URL_UNPOOLED: z.string().optional(),
+    /**
+     * Owner-only sign-in. Comma-separated emails and/or Indian mobiles that may
+     * sign in; everyone else is refused before a code is made. The lock is on
+     * in production (empty lists there refuse everyone) and in any environment
+     * where either list is set.
+     */
+    OWNER_ALLOWED_EMAILS: z.string().optional(),
+    OWNER_ALLOWED_PHONES: z.string().optional(),
+    /** Email sign-in codes are sent through Resend. Unset in production: email sign-in is paused. */
+    RESEND_API_KEY: z.string().min(1).optional(),
+    RESEND_FROM: z.string().min(3).default("Finsol Enterprises <onboarding@resend.dev>"),
   })
   .superRefine((env, ctx) => {
     // Every other secret can be derived from JWT_SECRET (see loadEnv), so a

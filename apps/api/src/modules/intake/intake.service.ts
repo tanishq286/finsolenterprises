@@ -1,9 +1,16 @@
-import { BadRequestException, HttpException, HttpStatus, Injectable } from "@nestjs/common";
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+} from "@nestjs/common";
 import { normalizeIndianMobile, type PhysicalCertStatus, type Relationship } from "@finsol/shared";
 import { z } from "zod";
 
 import { AuditService } from "../../common/audit.service.js";
 import { PrismaService } from "../../common/prisma.service.js";
+import { OWNER_LOCK, type OwnerLock } from "../../common/auth/owner-lock.js";
 import { OtpService } from "../auth/otp.service.js";
 
 /** Contact details a visitor types in. Kept as given: nobody has verified them. */
@@ -39,11 +46,20 @@ export class IntakeService {
     private readonly prisma: PrismaService,
     private readonly otp: OtpService,
     private readonly audit: AuditService,
+    @Inject(OWNER_LOCK) private readonly lock: OwnerLock,
   ) {}
 
   /** Whether sign-in codes can be texted right now. */
   smsAvailable(): boolean {
     return this.otp.status().available;
+  }
+
+  /**
+   * Whether a client can sign in themselves: codes can be texted and sign-in
+   * is not limited to the owner. When they cannot, guest intake stays open.
+   */
+  clientSignIn(): boolean {
+    return this.smsAvailable() && !this.lock.enabled;
   }
 
   /** +91XXXXXXXXXX, or a 400 the form can show. */

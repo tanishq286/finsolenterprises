@@ -10,7 +10,7 @@ import { visitorHeaders } from "@/lib/api/visitor";
  * sees a token. Only listed API areas are reachable.
  */
 const ALLOWED =
-  /^(auth\/(otp\/request|otp\/verify|otp\/status|me)|search\/(unclaimed|folio|claim|live\/[0-9a-f-]{36})|companies(\/.*)?|market\/(prices|equities(\/.*)?)|valuation\/report(\/guest)?|intake\/(status|callback)|stats|cases(\/.*)?|traces(\/guest|\/[0-9a-f-]{36}\/withdraw)?|crm\/.+|associates\/.+|admin\/(ingestion|companies)(\/.*)?|admin\/traces(\/[0-9a-f-]{36}(\/checks)?)?|health)$/;
+  /^(auth\/(otp\/request|otp\/verify|otp\/status|email-otp\/request|email-otp\/verify|me)|search\/(unclaimed|folio|claim|live\/[0-9a-f-]{36})|companies(\/.*)?|market\/(prices|equities(\/.*)?)|valuation\/report(\/guest)?|intake\/(status|callback)|stats|cases(\/.*)?|traces(\/guest|\/[0-9a-f-]{36}\/withdraw)?|crm\/.+|associates\/.+|admin\/(ingestion|companies)(\/.*)?|admin\/traces(\/[0-9a-f-]{36}(\/checks)?)?|health)$/;
 
 const secure = process.env.NODE_ENV === "production";
 
@@ -60,16 +60,17 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
   }
 
   const type = upstream.headers.get("content-type") ?? "";
-  const movesToken = path === "auth/otp/verify" || path === "associates/register";
+  const signsIn = path === "auth/otp/verify" || path === "auth/email-otp/verify";
+  const movesToken = signsIn || path === "associates/register";
   if (upstream.ok && type.includes("json") && movesToken) {
     const body = (await upstream.json()) as Record<string, unknown>;
     const res = NextResponse.json(
-      path === "auth/otp/verify"
+      signsIn
         ? { user: body.user, expiresAt: body.expiresAt }
         : { associate: body.associate },
       { status: upstream.status },
     );
-    if (path === "auth/otp/verify") {
+    if (signsIn) {
       res.cookies.set(SESSION_COOKIE, String(body.token), cookieOptions(String(body.expiresAt)));
       const user = body.user as { name: string; role: string };
       res.cookies.set(WHO_COOKIE, who(user), {

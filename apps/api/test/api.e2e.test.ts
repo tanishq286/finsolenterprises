@@ -1896,6 +1896,8 @@ describe("audit regressions: search contract, quarantine and sign-in status", ()
       channel: "sms",
       message: null,
       callIssuedCodes: true,
+      email: { available: true, channel: "email" },
+      ownerOnly: false,
     });
     const sent = await request(http)
       .post("/api/v1/auth/otp/request")

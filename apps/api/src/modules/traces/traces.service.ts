@@ -62,7 +62,7 @@ export class TracesService {
    * until an analyst confirms the number by phone.
    */
   async createGuest(body: GuestTraceInput, ip: string | null) {
-    if (this.intake.smsAvailable())
+    if (this.intake.clientSignIn())
       throw new ConflictException("Sign in with the code we text you to request a Deeper Trace.");
     const { contact, ...trace } = body;
     const prior = await this.prisma.client.traceRequest.findFirst({

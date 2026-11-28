@@ -21,7 +21,7 @@ const LINK_GROUPS: { title: string; links: [href: string, label: string][] }[] =
       ["/unclaimed-shares", "Companies"],
       ["/partners", "Partners"],
       ["/#pricing", "Pricing"],
-      ["/login", "Client login"],
+      ["/login", "Sign in"],
     ],
   },
   {
