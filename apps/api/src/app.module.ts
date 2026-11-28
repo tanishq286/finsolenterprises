@@ -16,6 +16,8 @@ import { TokensService } from "./common/auth/tokens.service.js";
 import { PrismaService } from "./common/prisma.service.js";
 import { createEsignProvider, ESIGN_PROVIDER } from "./common/providers/esign.provider.js";
 import { createOtpSender, OTP_SENDER } from "./common/providers/otp.provider.js";
+import { createEmailSender, EMAIL_SENDER } from "./common/providers/email-otp.provider.js";
+import { OWNER_LOCK, OwnerLock } from "./common/auth/owner-lock.js";
 import { createStorage, DOCUMENT_STORAGE } from "./common/providers/storage.provider.js";
 import { JobHandlersService } from "./common/queue/job-handlers.service.js";
 import { JobQueueService } from "./common/queue/job-queue.service.js";
@@ -23,6 +25,7 @@ import { AssociatesController } from "./modules/associates/associates.controller
 import { AssociatesService } from "./modules/associates/associates.service.js";
 import { AuthController } from "./modules/auth/auth.controller.js";
 import { OtpService } from "./modules/auth/otp.service.js";
+import { EmailOtpService } from "./modules/auth/email-otp.service.js";
 import { ClientIpThrottlerGuard } from "./common/auth/client-ip.js";
 import { CasesController, WebhooksController } from "./modules/cases/cases.controller.js";
 import { CasesService } from "./modules/cases/cases.service.js";
@@ -83,6 +86,8 @@ import { ValuationController } from "./modules/valuation/valuation.controller.js
   providers: [
     { provide: ENV, useFactory: () => loadEnv() },
     { provide: OTP_SENDER, inject: [ENV], useFactory: (env: Env) => createOtpSender(env) },
+    { provide: EMAIL_SENDER, inject: [ENV], useFactory: (env: Env) => createEmailSender(env) },
+    { provide: OWNER_LOCK, inject: [ENV], useFactory: (env: Env) => OwnerLock.fromEnv(env) },
     { provide: ESIGN_PROVIDER, inject: [ENV], useFactory: (env: Env) => createEsignProvider(env) },
     {
       provide: DOCUMENT_STORAGE,
@@ -114,6 +119,7 @@ import { ValuationController } from "./modules/valuation/valuation.controller.js
     JobQueueService,
     JobHandlersService,
     OtpService,
+    EmailOtpService,
     IntakeService,
     SearchService,
     SearchDemandService,

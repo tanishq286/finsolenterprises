@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, Get, Inject, Param, Post, Query } from "@nestjs/common";
 import {
   INDIAN_STATES,
   PHYSICAL_CERT_STATUSES,
@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { CurrentUser, Public, Roles } from "../../common/auth/decorators.js";
 import type { SessionClaims } from "../../common/auth/tokens.service.js";
+import { OWNER_LOCK, type OwnerLock } from "../../common/auth/owner-lock.js";
 import { AssociatesService } from "./associates.service.js";
 
 const registerSchema = z.object({
@@ -38,13 +39,18 @@ const leadSchema = z.object({
 
 @Controller("associates")
 export class AssociatesController {
-  constructor(private readonly associates: AssociatesService) {}
+  constructor(
+    private readonly associates: AssociatesService,
+    @Inject(OWNER_LOCK) private readonly lock: OwnerLock,
+  ) {}
 
   @Post("register")
   register(
     @Body({ schema: registerSchema }) body: z.infer<typeof registerSchema>,
     @CurrentUser() user: SessionClaims,
   ) {
+    // Partner sign-up is closed while sign-in is limited to the owner.
+    if (this.lock.enabled) throw new ForbiddenException("Partner registration is closed.");
     return this.associates.register(user, body);
   }
 

@@ -81,6 +81,16 @@ export async function apiOrNull<T>(path: string, opts: ApiOptions = {}): Promise
   }
 }
 
+/**
+ * Whether sign-in is limited to the owner (OWNER_ALLOWED_EMAILS on the API).
+ * Pages use it to hide client and partner sign-up; the API enforces it. When
+ * the API cannot be reached, production assumes owner-only.
+ */
+export async function signInIsOwnerOnly(): Promise<boolean> {
+  const s = await apiOrNull<{ ownerOnly?: boolean }>("auth/otp/status", { revalidate: 60 });
+  return s ? s.ownerOnly === true : process.env.NODE_ENV === "production";
+}
+
 export interface Viewer {
   id: string;
   name: string;

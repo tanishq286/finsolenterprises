@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { StateOptions } from "@/components/search/state-options";
-import { apiOrNull } from "@/lib/api/server";
+import { apiOrNull, signInIsOwnerOnly } from "@/lib/api/server";
 import type { LocatorEntry } from "@/lib/api/types";
 
 export const metadata: Metadata = {
@@ -69,6 +69,23 @@ export default async function PartnersPage({
               0) > 0;
   // With no verified partners anywhere, a State/City filter is a dead end: offer joining instead.
   const noneListed = anyListed === false;
+  // While sign-in is owner-only, partner sign-up is closed: applications go to the Partner Desk.
+  const closed = await signInIsOwnerOnly();
+  const apply = (label: string, className?: string, size?: "lg") => (
+    <Button asChild size={size} className={className}>
+      {closed ? (
+        <a href={`mailto:${BRAND_EMAILS.partners}?subject=Partner%20application`}>
+          {label}
+          <ArrowRightIcon aria-hidden="true" />
+        </a>
+      ) : (
+        <Link href="/partners/join">
+          {label}
+          <ArrowRightIcon aria-hidden="true" />
+        </Link>
+      )}
+    </Button>
+  );
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16">
@@ -80,15 +97,12 @@ export default async function PartnersPage({
         meet families with old certificates every week. Refer them here and earn on every recovery.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button asChild size="lg">
-          <Link href="/partners/join">
-            Become a partner
-            <ArrowRightIcon aria-hidden="true" />
-          </Link>
-        </Button>
-        <Button asChild variant="outline" size="lg">
-          <Link href="/login?next=/partners/dashboard">Partner sign in</Link>
-        </Button>
+        {apply(closed ? "Apply by email" : "Become a partner", undefined, "lg")}
+        {!closed && (
+          <Button asChild variant="outline" size="lg">
+            <Link href="/login?next=/partners/dashboard">Partner sign in</Link>
+          </Button>
+        )}
       </div>
       <p className="mt-4 text-sm text-fg-2">
         Partner / Associate Desk:{" "}
@@ -165,12 +179,7 @@ export default async function PartnersPage({
                 directly.
               </p>
             </div>
-            <Button asChild className="shrink-0 whitespace-nowrap">
-              <Link href="/partners/join">
-                Apply to become a partner
-                <ArrowRightIcon aria-hidden="true" />
-              </Link>
-            </Button>
+            {apply("Apply to become a partner", "shrink-0 whitespace-nowrap")}
           </div>
         ) : partners.length === 0 ? (
           <p className="mt-6 text-fg-2" role="status" data-testid="partners-empty-filtered">

@@ -3,11 +3,13 @@ import { redirect } from "next/navigation";
 
 import { RegisterForm } from "@/components/partners/register-form";
 import { requireViewer } from "@/lib/api/guard";
-import { isStaffRole } from "@/lib/api/server";
+import { isStaffRole, signInIsOwnerOnly } from "@/lib/api/server";
 
 export const metadata: Metadata = { title: "Become a partner", robots: { index: false } };
 
 export default async function JoinPage() {
+  // Partner sign-up is closed while sign-in is owner-only.
+  if (await signInIsOwnerOnly()) redirect("/partners");
   const viewer = await requireViewer("/partners/join");
   if (viewer.role === "ASSOCIATE_PARTNER") redirect("/partners/dashboard");
   return (

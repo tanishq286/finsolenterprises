@@ -4,6 +4,7 @@ import { loadEnv } from "../src/config/env.js";
 import { ConsoleOtpSender, DisabledOtpSender } from "../src/common/providers/otp.provider.js";
 import { DatabaseEncryptedStorage } from "../src/common/providers/storage.provider.js";
 import { OtpService } from "../src/modules/auth/otp.service.js";
+import { OwnerLock } from "../src/common/auth/owner-lock.js";
 
 const JWT = "a-production-session-secret-of-at-least-32-chars";
 
@@ -61,7 +62,8 @@ function otpService(sender: ConsoleOtpSender | DisabledOtpSender, nodeEnv = "tes
     },
   };
   const env = { ...loadEnv({ NODE_ENV: "test" }), NODE_ENV: nodeEnv } as ReturnType<typeof loadEnv>;
-  return { service: new OtpService(prisma as never, sender, env), created };
+  const unlocked = new OwnerLock({ enabled: false, emails: [], phones: [] });
+  return { service: new OtpService(prisma as never, sender, env, unlocked), created };
 }
 
 describe("OTP without an SMS provider", () => {

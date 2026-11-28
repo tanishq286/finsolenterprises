@@ -22,7 +22,7 @@ export class IntakeController {
   @Public()
   @Get("status")
   status() {
-    const sms = this.intake.smsAvailable();
+    const sms = this.intake.clientSignIn();
     return {
       smsSignIn: sms,
       guestDossier: true,

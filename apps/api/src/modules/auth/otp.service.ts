@@ -16,6 +16,7 @@ import { BRAND_EMAILS, normalizeIndianMobile } from "@finsol/shared";
 import { ENV, type Env } from "../../config/env.js";
 import { PrismaService } from "../../common/prisma.service.js";
 import { OTP_SENDER, type OtpSender } from "../../common/providers/otp.provider.js";
+import { OWNER_LOCK, type OwnerLock } from "../../common/auth/owner-lock.js";
 
 /** LOGIN signs in; UNLOCK confirms the Digital Mandate when no eSign provider is configured. */
 export type OtpPurpose = "LOGIN" | "UNLOCK";
@@ -49,6 +50,7 @@ export class OtpService {
     private readonly prisma: PrismaService,
     @Inject(OTP_SENDER) private readonly sender: OtpSender,
     @Inject(ENV) private readonly env: Env,
+    @Inject(OWNER_LOCK) private readonly lock: OwnerLock,
   ) {}
 
   private readonly log = new Logger("OTP");
@@ -82,6 +84,7 @@ export class OtpService {
    */
   async issueForCall(rawPhone: string, issuedBy: string) {
     const phone = this.phoneOrThrow(rawPhone);
+    this.lock.assertPhone(phone);
     this.assertNotDevAdmin(phone);
     const db = this.prisma.client;
     const account = await db.user.findUnique({ where: { phone }, select: { role: true } });
@@ -133,6 +136,8 @@ export class OtpService {
 
   async request(rawPhone: string, purpose: OtpPurpose, ip: string | null) {
     const phone = this.phoneOrThrow(rawPhone);
+    // Owner lock first: a number not on the list never gets a code made or sent.
+    if (purpose === "LOGIN") this.lock.assertPhone(phone);
     this.assertAllowed(phone);
     const db = this.prisma.client;
     const recent = await db.otpChallenge.findMany({
@@ -193,6 +198,7 @@ export class OtpService {
     code: string,
   ): Promise<{ phone: string; issuedBy: string | null }> {
     const phone = this.phoneOrThrow(rawPhone);
+    if (purpose === "LOGIN") this.lock.assertPhone(phone);
     this.assertNotDevAdmin(phone);
     // Without SMS the only codes in circulation are ones an analyst read out on
     // a verification call; nothing else is accepted, and UNLOCK never is.
