@@ -111,17 +111,6 @@ const schema = z
     /** Email sign-in codes are sent through Resend. Unset in production: email sign-in is paused. */
     RESEND_API_KEY: z.string().min(1).optional(),
     RESEND_FROM: z.string().min(3).default("Finsol Enterprises <onboarding@resend.dev>"),
-    /**
-     * nseinfo.me, queried live from the server as a second search source. Both
-     * unset: search answers from the local IEPF records only. The key is sent
-     * only from this server, never to a browser.
-     */
-    NSEINFO_API_BASE_URL: z.url().optional(),
-    NSEINFO_API_KEY: z.string().min(1).optional(),
-    NSEINFO_SEARCH_PATH: z.string().startsWith("/").default("/search"),
-    NSEINFO_TIMEOUT_MS: z.coerce.number().int().min(200).max(15_000).default(2500),
-    NSEINFO_RETRIES: z.coerce.number().int().min(0).max(4).default(2),
-    NSEINFO_CACHE_TTL_MS: z.coerce.number().int().min(0).max(3_600_000).default(600_000),
     /** Optional plain-language summary on the staff brief. Unset: the brief is rules only. */
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     /** Markdown SOPs the brief cites; defaults to docs/sop at the repo root. */
@@ -145,10 +134,54 @@ const schema = z
       });
   });
 
+/**
+ * nseinfo.me, queried live from the server as a second search source. Both
+ * unset: search answers from the local IEPF records only. The key is sent
+ * only from this server, never to a browser.
+ *
+ * Checked apart from the schema above: nseinfo is optional, so a malformed
+ * value switches it off (search answers from our own records) instead of
+ * stopping the whole API at start-up. A trailing "/api" on the base URL is
+ * dropped by the provider: nseinfo's endpoints are rooted at the host.
+ */
+const nseinfoSchema = z.object({
+  NSEINFO_API_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
+  NSEINFO_API_KEY: z.string().min(1).optional(),
+  /** Results asked for per search (nseinfo allows 1..20; larger values are capped at 20). */
+  NSEINFO_LIMIT: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .default(10)
+    .transform((n) => Math.min(n, 20)),
+  NSEINFO_TIMEOUT_MS: z.coerce.number().int().min(200).max(15_000).default(2500),
+  NSEINFO_RETRIES: z.coerce.number().int().min(0).max(4).default(2),
+  NSEINFO_CACHE_TTL_MS: z.coerce.number().int().min(0).max(3_600_000).default(600_000),
+});
+
+type NseInfoEnv = z.infer<typeof nseinfoSchema> & {
+  /** Names (never values) of NSEINFO_* variables that were malformed; nseinfo is off when any are. */
+  NSEINFO_CONFIG_ERRORS: string[];
+};
+
+export function loadNseInfoEnv(source: NodeJS.ProcessEnv): NseInfoEnv {
+  const parsed = nseinfoSchema.safeParse(source);
+  if (parsed.success) return { ...parsed.data, NSEINFO_CONFIG_ERRORS: [] };
+  const names = [...new Set(parsed.error.issues.map((i) => String(i.path[0])))];
+  // Unset base URL and key mean "disabled"; the tuning values fall back to their defaults.
+  return {
+    ...nseinfoSchema.parse({}),
+    NSEINFO_API_BASE_URL: undefined,
+    NSEINFO_API_KEY: undefined,
+    NSEINFO_CONFIG_ERRORS: names,
+  };
+}
+
 export type Env = Omit<
   z.infer<typeof schema>,
   "OTP_PROVIDER" | "ESIGN_PROVIDER" | "STORAGE_PROVIDER"
-> & {
+> &
+  NseInfoEnv & {
   JWT_SECRET: string;
   OTP_SECRET: string;
   ESIGN_WEBHOOK_SECRET: string;
@@ -196,6 +229,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
         : "mock");
   return {
     ...env,
+    ...loadNseInfoEnv(source),
     OTP_PROVIDER: otpProvider,
     SERVERLESS: Boolean(env.VERCEL),
     STORAGE_PROVIDER: env.STORAGE_PROVIDER ?? (prod ? "db" : "local"),

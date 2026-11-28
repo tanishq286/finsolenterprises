@@ -22,13 +22,20 @@ export interface SourceStatus {
 /** One holding from an external source, normalized by its adapter. Server-side only. */
 export interface ExternalHolding {
   holderName: string;
-  companyName: string;
+  /** Father's or husband's name, as the source lists it. */
+  fatherOrHusbandName: string | null;
+  /** Null when the source names no company (nseinfo.me lists holders only). */
+  companyName: string | null;
   /** Folio number, or DP ID + client ID for demat holdings. */
   folioOrClientId: string | null;
   isin: string | null;
   state: string | null;
   city: string | null;
+  country: string | null;
+  /** Postal address as listed. Shown to staff only. */
+  address: string | null;
   shares: number | null;
+  /** The source's own money figure (nseinfo.me: its "recovery value"), in paise. */
   amountPaise: number | null;
   financialYear: string | null;
   /** The source's own record id, when it gives one. */
@@ -47,12 +54,16 @@ export interface FederatedRecord {
   id: string;
   access: ResultAccess;
   holderName: string;
-  /** Masked for the public. */
-  companyName: string;
+  fatherOrHusbandName: string | null;
+  /** Masked for the public; null when the source names no company. */
+  companyName: string | null;
   /** Masked unless the viewer is staff; null when the source gives none. */
   folioOrClientId: string | null;
   state: string | null;
   city: string | null;
+  country: string | null;
+  /** Staff only; null otherwise. */
+  address: string | null;
   /** Null for the public, and when the source gives none. */
   shares: number | null;
   amountPaise: number | null;
@@ -97,6 +108,17 @@ export function rankByMatchClass<T extends { matchClass: keyof typeof CLASS_RANK
 }
 
 /**
+ * The key one external holding is deduplicated on. With a company it is the
+ * holdingKey, so it can match our own records; without one (nseinfo.me names
+ * no company) it can only catch repeats of the source's own record.
+ */
+function externalKey(h: ExternalHolding): string {
+  if (h.companyName) return holdingKey(h.companyName, h.folioOrClientId, h.holderName);
+  if (h.sourceRecordId) return `record|${h.sourceRecordId}`;
+  return `holder|${normalizeName(h.holderName)}|${normalizeName(h.fatherOrHusbandName ?? "")}|${bare(h.state)}|${bare(h.city)}|${h.amountPaise ?? ""}`;
+}
+
+/**
  * Drops external holdings already listed by our own records (`known` keys)
  * or earlier in the same answer. Our own rows are never dropped: two
  * statement lines for different years of one folio are different events.
@@ -108,7 +130,7 @@ export function dedupeExternal(
   const seen = new Set(known);
   const out: ExternalHolding[] = [];
   for (const h of holdings) {
-    const key = holdingKey(h.companyName, h.folioOrClientId, h.holderName);
+    const key = externalKey(h);
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(h);
@@ -129,7 +151,8 @@ export function presentExternal(
     id,
     access,
     holderName: h.holderName,
-    companyName: open ? h.companyName : maskCompanyName(h.companyName),
+    fatherOrHusbandName: h.fatherOrHusbandName,
+    companyName: h.companyName === null ? null : open ? h.companyName : maskCompanyName(h.companyName),
     folioOrClientId:
       h.folioOrClientId === null
         ? null
@@ -138,6 +161,8 @@ export function presentExternal(
           : maskFolio(h.folioOrClientId),
     state: h.state,
     city: h.city,
+    country: h.country,
+    address: access === "staff" ? h.address : null,
     shares: open ? h.shares : null,
     amountPaise: open ? h.amountPaise : null,
     financialYear: h.financialYear,

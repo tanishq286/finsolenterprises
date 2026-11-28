@@ -9,7 +9,7 @@ import {
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { formatCount, formatPaiseCompact } from "@/lib/format";
+import { formatCount, formatPaise } from "@/lib/format";
 
 const SOURCE_LABEL: Record<SearchSourceId, string> = {
   "local-iepf": "Finsol IEPF index",
@@ -22,10 +22,17 @@ const CLASS_LABEL: Record<FederatedRecord["matchClass"], string> = {
   variant: "Spelling variant",
 };
 
-const place = (r: FederatedRecord) =>
-  [r.city, r.state && (isIndianState(r.state) ? STATE_LABELS[r.state] : r.state)]
-    .filter(Boolean)
-    .join(", ");
+/** City, state and (outside India) country; "OUT OF INDIA" gives way to the country. */
+const place = (r: FederatedRecord) => {
+  const abroad = !!r.country && r.country.toUpperCase() !== "INDIA";
+  const state =
+    r.state && !(abroad && r.state.toUpperCase() === "OUT OF INDIA")
+      ? isIndianState(r.state)
+        ? STATE_LABELS[r.state]
+        : r.state
+      : null;
+  return [r.city, state, abroad ? r.country : null].filter(Boolean).join(", ");
+};
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", {
@@ -74,8 +81,8 @@ export function ExternalResults({ records }: { records?: FederatedRecord[] }) {
         From live sources <span className="text-fg-3 tnum">({records.length})</span>
       </h3>
       <p className="mb-3 text-sm text-fg-3">
-        Listed by an external source, not yet in our index. Our analysts verify each one before
-        any claim.
+        Listed by a live external source and not stored by us. One may repeat a record above; our
+        analysts verify each one before any claim.
       </p>
       <ul className="grid gap-3">
         {records.map((r) => (
@@ -91,7 +98,12 @@ export function ExternalResults({ records }: { records?: FederatedRecord[] }) {
                     {r.holderName}
                   </h4>
                   <p className="mt-1 text-sm text-fg-2">
-                    {[r.companyName, place(r), r.financialYear && `FY ${r.financialYear}`]
+                    {[
+                      r.fatherOrHusbandName && `Father or husband: ${r.fatherOrHusbandName}`,
+                      r.companyName,
+                      place(r),
+                      r.financialYear && `FY ${r.financialYear}`,
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
@@ -115,13 +127,22 @@ export function ExternalResults({ records }: { records?: FederatedRecord[] }) {
                   )}
                   {r.shares !== null && <span className="tnum">{formatCount(r.shares)} shares </span>}
                   {r.amountPaise !== null && (
-                    <span className="tnum">{formatPaiseCompact(r.amountPaise)} listed</span>
+                    <span className="tnum">
+                      {formatPaise(r.amountPaise)}{" "}
+                      {r.companyName === null ? "recovery value, as listed by the source" : "listed"}
+                    </span>
                   )}
+                </p>
+              )}
+              {r.address && (
+                <p className="text-sm text-fg-2">
+                  Address as listed: <span className="break-words">{r.address}</span>
                 </p>
               )}
               <p className="text-xs text-fg-3">
                 Source answered {when(r.provenance.fetchedAt)}
                 {r.provenance.cached ? " (cached)" : ""}.
+                {r.companyName === null ? " The source does not name the company." : ""}
                 {isPublic ? " An analyst confirms the company and amounts in a Deeper Trace." : ""}
               </p>
             </article>
