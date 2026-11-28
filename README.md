@@ -157,7 +157,9 @@ live source is written to the database. External rows are masked like local ones
 deduplicated against them, with exact name and company matches first. Each row is tagged with
 its source. The response's `sources` array reports each source as `ok`, `degraded` or
 `disabled`. If the live source fails, the page shows a degraded badge and still lists the
-local results.
+local results. A malformed `NSEINFO_*` value (for example a base URL without `https://`)
+does not stop the API: nseinfo is switched off, the source reports `disabled`, and one
+start-up warning names the bad variables without their values.
 
 An optional `company` (at least three letters; `J.K.` reads as `JK`, `laxmi` as `lakshmi`)
 limits the search to the companies that name matches. The response echoes it as

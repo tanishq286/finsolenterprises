@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ALL_INDIA, holdingKey, presentExternal, type ExternalHolding } from "@finsol/shared";
 
 import { TtlCache } from "../src/common/ttl-cache.js";
+import { loadEnv } from "../src/config/env.js";
 import { adaptNseInfoAnswer } from "../src/modules/search/federation/nseinfo.adapter.js";
 import {
   NseInfoProvider,
@@ -318,5 +319,39 @@ describe("FederatedSearchService", () => {
       ["EX2", "exact"],
       ["EX1", "variant"],
     ]);
+  });
+});
+
+describe("malformed nseinfo settings", () => {
+  const JWT = "j".repeat(40);
+  const prod = (extra: Record<string, string>) =>
+    loadEnv({ NODE_ENV: "production", JWT_SECRET: JWT, NSEINFO_API_KEY: "sk_test_secret", ...extra });
+
+  it("switches nseinfo off instead of stopping the API", async () => {
+    for (const bad of ["nseinfo.me/api", '"https://nseinfo.example/api"', "ftp://nseinfo.example"]) {
+      const env = prod({ NSEINFO_API_BASE_URL: bad });
+      expect(env.NSEINFO_CONFIG_ERRORS).toEqual(["NSEINFO_API_BASE_URL"]);
+      expect(env.NSEINFO_API_BASE_URL).toBeUndefined();
+      expect(env.NSEINFO_API_KEY).toBeUndefined();
+      const provider = NseInfoProvider.fromEnv(env);
+      expect(provider.enabled).toBe(false);
+      const answer = await provider.search({ name: "Asha Testholder" });
+      expect(answer.status.status).toBe("disabled");
+    }
+  });
+
+  it("names the bad variables without their values, and keeps the other settings", () => {
+    const env = prod({ NSEINFO_API_BASE_URL: "https://nseinfo.example/api", NSEINFO_TIMEOUT_MS: "fast", NSEINFO_SEARCH_PATH: "sk_live_leak" });
+    expect(env.NSEINFO_CONFIG_ERRORS).toEqual(["NSEINFO_SEARCH_PATH", "NSEINFO_TIMEOUT_MS"]);
+    expect(JSON.stringify(env.NSEINFO_CONFIG_ERRORS)).not.toContain("sk_live_leak");
+    expect(env.NSEINFO_TIMEOUT_MS).toBe(2500);
+    expect(env.NSEINFO_SEARCH_PATH).toBe("/search");
+    expect(env.JWT_SECRET).toBe(JWT);
+  });
+
+  it("keeps a valid configuration on", () => {
+    const env = prod({ NSEINFO_API_BASE_URL: "https://nseinfo.example/api" });
+    expect(env.NSEINFO_CONFIG_ERRORS).toEqual([]);
+    expect(NseInfoProvider.fromEnv(env).enabled).toBe(true);
   });
 });

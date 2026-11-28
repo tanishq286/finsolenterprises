@@ -71,6 +71,11 @@ export class NseInfoProvider implements ExternalSearchProvider {
   }
 
   static fromEnv(env: Env): NseInfoProvider {
+    // Names only: a malformed value may be a pasted key, so it never reaches the log.
+    if (env.NSEINFO_CONFIG_ERRORS.length)
+      new Logger("NseInfoProvider").warn(
+        `nseinfo disabled: invalid ${env.NSEINFO_CONFIG_ERRORS.join(", ")}; search answers from local records only`,
+      );
     return new NseInfoProvider({
       baseUrl: env.NSEINFO_API_BASE_URL ?? null,
       apiKey: env.NSEINFO_API_KEY ?? null,
