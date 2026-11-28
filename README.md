@@ -150,7 +150,7 @@ See `.env.example` for the full list.
 
 `GET /api/v1/search/unclaimed` always answers from the local IEPF tables. When both
 `NSEINFO_API_BASE_URL` and `NSEINFO_API_KEY` are set, the API also calls
-`GET {base}{NSEINFO_SEARCH_PATH}?name=&company=&state=` with `Authorization: Bearer <key>`.
+`GET {base}{NSEINFO_SEARCH_PATH}?name=&company=&state=` with the key in an `X-API-Key` header.
 The key never leaves the server. Each call has a timeout and retries (it honours
 `Retry-After`), and answers are cached in memory for `NSEINFO_CACHE_TTL_MS`. Nothing from the
 live source is written to the database. External rows are masked like local ones and

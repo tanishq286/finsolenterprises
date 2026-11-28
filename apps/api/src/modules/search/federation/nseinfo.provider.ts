@@ -146,7 +146,7 @@ export class NseInfoProvider implements ExternalSearchProvider {
     try {
       res = await this.fetchFn(this.url(q), {
         method: "GET",
-        headers: { Authorization: `Bearer ${this.config.apiKey}`, Accept: "application/json" },
+        headers: { "X-API-Key": this.config.apiKey ?? "", Accept: "application/json" },
         signal,
       });
     } catch (e) {
