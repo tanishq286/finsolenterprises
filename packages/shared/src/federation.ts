@@ -17,6 +17,8 @@ export interface SourceStatus {
   count: number;
   /** True when the answer came from the in-memory cache. */
   cached?: boolean;
+  /** select_state: not asked, because the source needs a state and All India was chosen. */
+  hint?: "select_state";
 }
 
 /** One holding from an external source, normalized by its adapter. Server-side only. */

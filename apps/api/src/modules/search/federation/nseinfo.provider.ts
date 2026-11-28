@@ -1,7 +1,6 @@
 import { Logger } from "@nestjs/common";
 import {
-  isIndianState,
-  STATE_LABELS,
+  normalizeName,
   type ExternalHolding,
   type SearchSourceId,
   type SourceStatus,
@@ -10,13 +9,14 @@ import {
 import type { Env } from "../../../config/env.js";
 import { TtlCache } from "../../../common/ttl-cache.js";
 import { adaptNseInfoAnswer } from "./nseinfo.adapter.js";
+import { nseinfoStates, parseStateList } from "./nseinfo.states.js";
 
 export const NSEINFO_PROVIDER = Symbol("NSEINFO_PROVIDER");
 
 export interface ExternalQuery {
   /** The shareholder's own name as typed (first, middle, last); never a company or relative. */
   name: string;
-  /** One of our state values; omitted for All India. */
+  /** One of our state values; null for All India (nseinfo is then not asked). */
   state?: string | null;
 }
 
@@ -48,28 +48,51 @@ const MAX_HOLDINGS = 50;
 const MAX_BODY_BYTES = 2_000_000;
 
 const SEARCH_PATH = "/v1/search";
+const STATES_PATH = "/v1/states";
 const MAX_LIMIT = 20;
 const MAX_QUERY = 100;
 const MIN_ALNUM = 3;
+/** How long the live state list is kept, and how soon a failed fetch of it is retried. */
+const STATES_TTL_MS = 24 * 3_600_000;
+const STATES_RETRY_MS = 5 * 60_000;
+const USER_AGENT = "FinsolRecoveryOS/1.0";
 
 /** "https://nseinfo.me/api/" -> "https://nseinfo.me": the endpoints are rooted at the host. */
 export function nseinfoBase(url: string): string {
   return url.trim().replace(/\/+$/, "").replace(/\/api$/i, "").replace(/\/+$/, "");
 }
 
-/**
- * The `q` nseinfo is sent: the name with spaces collapsed, or null (no call)
- * when it has fewer than 3 letters or digits or is over 100 characters.
- */
-export function nseinfoQuery(name: string): string | null {
-  const q = name.replace(/\s+/g, " ").trim();
-  if (q.length > MAX_QUERY) return null;
-  return (q.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= MIN_ALNUM ? q : null;
+export interface NseInfoName {
+  /** Sent as `first_name`: the first word typed. */
+  firstName: string;
+  /** The other words, normalized; returned rows are narrowed by them here. */
+  rest: string[];
 }
 
-/** nseinfo takes a state's name ("ANDHRA PRADESH"), not our code ("ANDHRA_PRADESH"). */
-function stateName(state: string): string {
-  return (isIndianState(state) ? STATE_LABELS[state] : state).toUpperCase();
+/**
+ * What nseinfo is asked for a typed name: its first word as `first_name`, or
+ * null (no call) when that word has fewer than 3 letters or digits or the
+ * name is over 100 characters.
+ */
+export function nseinfoName(name: string): NseInfoName | null {
+  const words = name.replace(/\s+/g, " ").trim().split(" ");
+  const firstName = words[0] ?? "";
+  if (name.length > MAX_QUERY || (firstName.match(/[\p{L}\p{N}]/gu)?.length ?? 0) < MIN_ALNUM) return null;
+  const rest = words.slice(1).flatMap((w) => normalizeName(w).split(" ")).filter(Boolean);
+  return { firstName, rest };
+}
+
+/**
+ * Keeps the rows whose name holds at least one of the other typed words
+ * (all rows when only one word was typed). Ranking by how well each row
+ * matches is left to the search, as for every source.
+ */
+export function narrowByName(holdings: ExternalHolding[], rest: string[]): ExternalHolding[] {
+  if (!rest.length) return holdings;
+  return holdings.filter((h) => {
+    const words = new Set(normalizeName(h.holderName).split(" "));
+    return rest.some((t) => words.has(t));
+  });
 }
 
 class RetryableError extends Error {
@@ -95,6 +118,8 @@ export class NseInfoProvider implements ExternalSearchProvider {
   private readonly cache: TtlCache<{ holdings: ExternalHolding[]; fetchedAt: string }>;
   /** The base URL with any trailing "/api" dropped; null when unset. */
   private readonly base: string | null;
+  /** The live /v1/states list, shared by concurrent searches; null inside when it could not be read. */
+  private states: { at: number; ttl: number; list: Promise<Set<string> | null> } | null = null;
 
   constructor(
     private readonly config: NseInfoConfig,
@@ -135,20 +160,31 @@ export class NseInfoProvider implements ExternalSearchProvider {
     });
     if (!this.enabled) return { status: status("disabled"), holdings: [], fetchedAt: null };
 
-    const query = nseinfoQuery(q.name);
+    const name = nseinfoName(q.name);
     // Too short to search on: nseinfo is not asked, and that is not a failure.
-    if (!query) return { status: status("ok"), holdings: [], fetchedAt: null };
-    const state = q.state ? stateName(q.state) : null;
-
-    const key = `${query.toLowerCase()}|${state ?? ""}`;
-    const hit = this.cache.get(key);
-    if (hit) return { status: status("ok", hit.holdings.length, true), holdings: hit.holdings, fetchedAt: hit.fetchedAt };
+    if (!name) return { status: status("ok"), holdings: [], fetchedAt: null };
+    // nseinfo requires a state, so an All India search does not ask it.
+    if (!q.state) return { status: { ...status("ok"), hint: "select_state" }, holdings: [], fetchedAt: null };
 
     try {
-      const holdings = (await this.fetchWithRetry(this.url(query, state))).slice(0, MAX_HOLDINGS);
-      const fetchedAt = new Date().toISOString();
-      this.cache.set(key, { holdings, fetchedAt });
-      return { status: status("ok", holdings.length), holdings, fetchedAt };
+      const states = nseinfoStates(q.state, await this.validStates());
+      if (!states.length) return { status: status("ok"), holdings: [], fetchedAt: null };
+      // With more words to narrow by, ask for the most rows nseinfo gives.
+      const limit = name.rest.length ? MAX_LIMIT : Math.min(MAX_LIMIT, Math.max(1, Math.trunc(this.config.limit) || 1));
+      const key = `${name.firstName.toLowerCase()}|${states.join("+")}|${limit}`;
+      let entry = this.cache.get(key);
+      const cached = Boolean(entry);
+      if (!entry) {
+        const answers = await Promise.all(
+          states.map((state) =>
+            this.fetchWithRetry(this.url(SEARCH_PATH, { first_name: name.firstName, state, limit: String(limit) })),
+          ),
+        );
+        entry = { holdings: answers.flatMap((a) => this.adapt(a)), fetchedAt: new Date().toISOString() };
+        this.cache.set(key, entry);
+      }
+      const holdings = narrowByName(entry.holdings, name.rest).slice(0, MAX_HOLDINGS);
+      return { status: status("ok", holdings.length, cached), holdings, fetchedAt: entry.fetchedAt };
     } catch (e) {
       // The key and the searched name stay out of the log.
       this.log.warn(`nseinfo degraded: ${(e as Error).message}`);
@@ -156,16 +192,37 @@ export class NseInfoProvider implements ExternalSearchProvider {
     }
   }
 
-  /** Only the shareholder's name goes in `q`; the company is never sent. */
-  private url(query: string, state: string | null): string {
-    const u = new URL(`${this.base}${SEARCH_PATH}`);
-    u.searchParams.set("q", query);
-    if (state) u.searchParams.set("state", state);
-    u.searchParams.set("limit", String(Math.min(MAX_LIMIT, Math.max(1, Math.trunc(this.config.limit) || 1))));
+  /** The state names nseinfo accepts, from /v1/states; null (use our defaults) when unreadable. */
+  private validStates(): Promise<Set<string> | null> {
+    if (this.states && Date.now() - this.states.at < this.states.ttl) return this.states.list;
+    const entry = { at: Date.now(), ttl: STATES_TTL_MS, list: Promise.resolve<Set<string> | null>(null) };
+    entry.list = this.fetchWithRetry(this.url(STATES_PATH, {}))
+      .then(parseStateList)
+      .catch((e: Error) => {
+        this.log.warn(`nseinfo state list unavailable: ${e.message}`);
+        return null;
+      })
+      .then((list) => {
+        if (!list) entry.ttl = STATES_RETRY_MS;
+        return list;
+      });
+    this.states = entry;
+    return entry.list;
+  }
+
+  private url(path: string, params: Record<string, string>): string {
+    const u = new URL(`${this.base}${path}`);
+    for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
     return u.toString();
   }
 
-  private async fetchWithRetry(url: string): Promise<ExternalHolding[]> {
+  private adapt(json: unknown): ExternalHolding[] {
+    const { holdings, dropped } = adaptNseInfoAnswer(json);
+    if (dropped) this.log.warn(`nseinfo: dropped ${dropped} record(s) without a name`);
+    return holdings;
+  }
+
+  private async fetchWithRetry(url: string): Promise<unknown> {
     const deadline = Date.now() + this.config.timeoutMs;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.config.timeoutMs);
@@ -186,12 +243,12 @@ export class NseInfoProvider implements ExternalSearchProvider {
     }
   }
 
-  private async once(url: string, signal: AbortSignal): Promise<ExternalHolding[]> {
+  private async once(url: string, signal: AbortSignal): Promise<unknown> {
     let res: Response;
     try {
       res = await this.fetchFn(url, {
         method: "GET",
-        headers: { "X-API-Key": this.config.apiKey ?? "", Accept: "application/json" },
+        headers: { "X-API-Key": this.config.apiKey ?? "", Accept: "application/json", "User-Agent": USER_AGENT },
         signal,
       });
     } catch (e) {
@@ -205,14 +262,10 @@ export class NseInfoProvider implements ExternalSearchProvider {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const body = await res.text();
     if (body.length > MAX_BODY_BYTES) throw new Error("answer too large");
-    let json: unknown;
     try {
-      json = JSON.parse(body);
+      return JSON.parse(body) as unknown;
     } catch {
       throw new Error("answer is not JSON");
     }
-    const { holdings, dropped } = adaptNseInfoAnswer(json);
-    if (dropped) this.log.warn(`nseinfo: dropped ${dropped} record(s) without a name`);
-    return holdings;
   }
 }

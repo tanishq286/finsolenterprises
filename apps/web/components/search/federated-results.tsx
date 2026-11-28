@@ -44,26 +44,42 @@ const when = (iso: string) =>
     timeZone: "Asia/Kolkata",
   });
 
-/** Says when a live source failed or timed out; our own index still answered. */
+/**
+ * Says when a live source failed or timed out (our own index still answered),
+ * and when one was not asked because it needs a state and All India was chosen.
+ */
 export function SourceStatusNotice({ sources }: { sources?: SourceStatus[] }) {
   const degraded = (sources ?? []).filter((s) => s.status === "degraded");
-  if (!degraded.length) return null;
+  const needsState = (sources ?? []).some((s) => s.hint === "select_state");
+  if (!degraded.length && !needsState) return null;
   return (
-    <Alert variant="pending" className="mb-5" role="status" data-testid="search-degraded">
-      <CloudOffIcon aria-hidden="true" />
-      <AlertTitle className="flex flex-wrap items-center gap-2">
-        Partial results
-        {degraded.map((s) => (
-          <StatusBadge key={s.source} tone="pending" live={false}>
-            {SOURCE_LABEL[s.source]}: degraded
-          </StatusBadge>
-        ))}
-      </AlertTitle>
-      <AlertDescription>
-        A live source did not answer in time, so these results come from our own index only. Try
-        again in a few minutes to include it.
-      </AlertDescription>
-    </Alert>
+    <>
+      {needsState && (
+        <Alert variant="info" className="mb-5" role="status" data-testid="search-state-hint">
+          <GlobeIcon aria-hidden="true" />
+          <AlertDescription>
+            Select a state to also search the 55-lakh Pan-India index.
+          </AlertDescription>
+        </Alert>
+      )}
+      {degraded.length > 0 && (
+        <Alert variant="pending" className="mb-5" role="status" data-testid="search-degraded">
+          <CloudOffIcon aria-hidden="true" />
+          <AlertTitle className="flex flex-wrap items-center gap-2">
+            Partial results
+            {degraded.map((s) => (
+              <StatusBadge key={s.source} tone="pending" live={false}>
+                {SOURCE_LABEL[s.source]}: degraded
+              </StatusBadge>
+            ))}
+          </AlertTitle>
+          <AlertDescription>
+            A live source did not answer in time, so these results come from our own index only. Try
+            again in a few minutes to include it.
+          </AlertDescription>
+        </Alert>
+      )}
+    </>
   );
 }
 
@@ -125,11 +141,15 @@ export function ExternalResults({ records }: { records?: FederatedRecord[] }) {
                       Folio <span className="font-mono tnum">{r.folioOrClientId}</span> ·{" "}
                     </>
                   )}
-                  {r.shares !== null && <span className="tnum">{formatCount(r.shares)} shares </span>}
+                  {r.shares !== null && (
+                    <span className="tnum">{formatCount(r.shares)} shares </span>
+                  )}
                   {r.amountPaise !== null && (
                     <span className="tnum">
                       {formatPaise(r.amountPaise)}{" "}
-                      {r.companyName === null ? "recovery value, as listed by the source" : "listed"}
+                      {r.companyName === null
+                        ? "recovery value, as listed by the source"
+                        : "listed"}
                     </span>
                   )}
                 </p>
