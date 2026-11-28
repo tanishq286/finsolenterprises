@@ -5,6 +5,7 @@ import type {
   PhysicalCertStatus,
   Relationship,
 } from "./enums.js";
+import type { FederatedRecord, SourceStatus } from "./federation.js";
 import { normalizeName, splitName } from "./names.js";
 
 /**
@@ -30,6 +31,8 @@ export interface SearchInput {
   fullName?: string;
   state: SearchScope;
   custodyStatus?: CustodyStatus;
+  /** Optional company, as typed ("JK laxmi"): limits the search to that company's records. */
+  company?: string;
 }
 
 export interface ResolvedSearch {
@@ -193,6 +196,12 @@ export interface SearchResponse {
   tookMs: number;
   /** Set when a live refresh was started for this name and state; poll or stream it. */
   liveRefreshId: string | null;
+  /** Set when a company was given: whether it matched a company we hold records for. */
+  companyFilter?: { query: string; matched: boolean } | null;
+  /** Each source searched and how it answered; a degraded source never blocks the others. */
+  sources?: SourceStatus[];
+  /** Records from live external sources, masked the same way; never stored. */
+  external?: FederatedRecord[];
 }
 
 export interface OtpRequestBody {
@@ -253,18 +262,39 @@ export type FolioSearchResponse = FolioSearchPresence | FolioSearchResults;
 
 const COMPANY_NOISE = new Set(["limited", "ltd", "the", "pvt", "private", "inc"]);
 export const COMPANY_QUERY_MAX = 80;
+/** Spellings of "Lakshmi" seen in company names and typed searches, at the end of a word. */
+const LAKSHMI_SPELLINGS = /(?:laxmi|laksmi|luxmi|lakhsmi|lakshmy|laxmy)$/;
 
-/** "The Reliance Industries Ltd." -> "reliance industries": for matching and demand counts. */
+/** "j k lakshmi" -> "jk lakshmi": initials typed with dots or spaces join into one word. */
+function joinInitials(words: string[]): string[] {
+  const out: string[] = [];
+  let run = "";
+  for (const w of words) {
+    if (w.length === 1 && /[a-z]/.test(w)) {
+      run += w;
+      continue;
+    }
+    if (run) out.push(run);
+    run = "";
+    out.push(w);
+  }
+  if (run) out.push(run);
+  return out;
+}
+
+/**
+ * "The Reliance Industries Ltd." -> "reliance industries", "J.K. Laxmi Cement"
+ * -> "jk lakshmi cement": for matching and demand counts.
+ */
 export function normalizeCompanyQuery(raw: string): string {
-  return raw
+  const words = raw
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, " ")
     .split(" ")
     .filter((w) => w && !COMPANY_NOISE.has(w))
-    .join(" ")
-    .slice(0, COMPANY_QUERY_MAX)
-    .trim();
+    .map((w) => w.replace(LAKSHMI_SPELLINGS, "lakshmi"));
+  return joinInitials(words).join(" ").slice(0, COMPANY_QUERY_MAX).trim();
 }
 
 /**

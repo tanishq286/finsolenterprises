@@ -138,10 +138,49 @@ to start with development secrets or adapters.
 | `SEED_ADMIN_PHONE`, `SEED_ADMIN_NAME`                  | unset                                      | First administrator created by `npm run db:seed`                                                   |
 | `VALUATION_REPORTS_PER_DAY`, `MEMBER_SEARCHES_PER_DAY` | 2, 60                                      | Per-mobile report limit; member checks per day                                                     |
 | `LIVE_SYNC_ENABLED`, `LIVE_SYNC_TTL_HOURS`             | on (off under test), 24                    | Live refresh of company-published statements behind each search                                    |
+| `NSEINFO_API_BASE_URL`, `NSEINFO_API_KEY`              | unset: local IEPF results only             | Live federated holder search (server-side only; see "Federated search" below). `NSEINFO_SEARCH_PATH` (`/search`), `NSEINFO_TIMEOUT_MS` (2500), `NSEINFO_RETRIES` (2), `NSEINFO_CACHE_TTL_MS` (600000) |
+| `ANTHROPIC_API_KEY`                                    | unset: checklist only                      | Optional plain-language summary on the staff trace brief, checked by a strict validator            |
+| `SOP_DIR`                                              | `docs/sop` (if present)                    | Folder of markdown SOPs the brief cites. Set it on Vercel, where `docs/` is not bundled            |
 | `FINSOL_API_URL` (web)                                 | `http://localhost:4000/api/v1`             | Where the web server reaches the API (`RECOVERYOS_API_URL` still read)                             |
 | `NEXT_PUBLIC_SITE_URL` (web)                           | `http://localhost:3000`                    | Canonical URLs, sitemap, referral links                                                            |
 
 See `.env.example` for the full list.
+
+### Federated search (nseinfo.me)
+
+`GET /api/v1/search/unclaimed` always answers from the local IEPF tables. When both
+`NSEINFO_API_BASE_URL` and `NSEINFO_API_KEY` are set, the API also calls
+`GET {base}{NSEINFO_SEARCH_PATH}?name=&company=&state=` with `Authorization: Bearer <key>`.
+The key never leaves the server. Each call has a timeout and retries (it honours
+`Retry-After`), and answers are cached in memory for `NSEINFO_CACHE_TTL_MS`. Nothing from the
+live source is written to the database. External rows are masked like local ones and
+deduplicated against them, with exact name and company matches first. Each row is tagged with
+its source. The response's `sources` array reports each source as `ok`, `degraded` or
+`disabled`. If the live source fails, the page shows a degraded badge and still lists the
+local results.
+
+An optional `company` (at least three letters; `J.K.` reads as `JK`, `laxmi` as `lakshmi`)
+limits the search to the companies that name matches. The response echoes it as
+`companyFilter: { query, matched }`. A company we hold no records for does not empty the
+answer: `matched` is `false` and the search covers every company.
+
+The adapter (`apps/api/src/modules/search/federation/nseinfo.adapter.ts`) accepts a JSON
+array, or an object that holds the array under one of `ENVELOPE_KEYS`
+(`results`, `data`, `records`, `items`). It reads each field from the first matching key in
+`FIELD_KEYS`, such as `holderName`/`investor_name`, `companyName`, `folioNumber`/`clientId`,
+`isin`, `state`, `city`, `shares`, `amount` (rupees), `financialYear` and `id`. Records
+without a holder or company name are dropped and counted. Once the provider's documentation
+is available, trim `FIELD_KEYS` to its real field names.
+
+### Staff trace brief
+
+`GET /api/v1/admin/traces/:id/brief` (staff only) builds a checklist, maps each company to
+its registrar, and lists identifiers. All of it comes from KAG and fixed rules, and it cites
+SEBI and IEPF clauses. With `ANTHROPIC_API_KEY` set, the brief adds a short summary. The
+model sees only the brief's facts, with no ids, PAN or typed contact details. Any summary
+that contains a number, identifier or contact detail not in those facts is rejected and
+dropped. Markdown files in `SOP_DIR` are split by heading and the closest sections are cited.
+The folder is reread every 5 minutes.
 
 ## Platform architecture
 

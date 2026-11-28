@@ -1,6 +1,7 @@
 import { api } from "@/lib/api/server";
 import { handleApiError } from "@/lib/api/guard";
 import { TraceReview } from "@/components/admin/trace-review";
+import { TraceBrief, type TraceBriefView } from "@/components/admin/trace-brief";
 export const metadata = { title: "Trace review", robots: { index: false } };
 interface Trace {
   id: string;
@@ -37,6 +38,11 @@ export default async function TraceDetail({ params }: { params: Promise<{ id: st
   } catch (e) {
     handleApiError(e, "/admin/traces");
   }
+  // The brief is extra: if it fails, the trace still shows.
+  const brief = await api<TraceBriefView>(`admin/traces/${encodeURIComponent(id)}/brief`, {
+    session: true,
+    timeoutMs: 20_000,
+  }).catch(() => null);
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="text-2xl font-semibold break-all">{data.reference}</h1>
@@ -77,6 +83,7 @@ export default async function TraceDetail({ params }: { params: Promise<{ id: st
           {JSON.stringify(data.indexSnapshot, null, 2)}
         </pre>
       </details>
+      <TraceBrief brief={brief} />
       <TraceReview id={id} status={data.status} />
       <h2 className="text-xl font-semibold mt-8">Source checks</h2>
       <ul className="grid gap-3 mt-4">

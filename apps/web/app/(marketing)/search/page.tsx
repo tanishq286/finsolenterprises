@@ -18,6 +18,7 @@ import { FolioLookup } from "@/components/search/folio-lookup";
 import { LiveRefresh } from "@/components/search/live-refresh";
 import { CoveragePanel } from "@/components/search/coverage-panel";
 import { DeeperTrace } from "@/components/search/deeper-trace";
+import { ExternalResults, SourceStatusNotice } from "@/components/search/federated-results";
 import { SearchResults } from "@/components/search/search-results";
 import { UnclaimedSearchForm } from "@/components/search/unclaimed-search-form";
 import { api, ApiError } from "@/lib/api/server";
@@ -39,6 +40,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const name =
     one(p.name) || [one(p.firstName), one(p.middleName), one(p.lastName)].filter(Boolean).join(" ");
   const joint = one(p.joint);
+  const company = one(p.company);
   const stateRaw = one(p.state);
   const state: SearchScope | "" =
     stateRaw === ALL_INDIA ? ALL_INDIA : isIndianState(stateRaw) ? stateRaw : "";
@@ -50,6 +52,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   let error: { kind: "input" | "limited" | "unavailable"; message: string } | null = null;
   const qs = new URLSearchParams({ state: state || "", fullName: name });
   if (joint) qs.set("jointHolderName", joint);
+  if (company) qs.set("company", company);
   if (asked && state) {
     try {
       data = await api<SearchResponse>(`search/unclaimed?${qs}`, {
@@ -78,7 +81,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     };
   }
   // The same search again, for the retry link.
-  const retryHref = `/search?${new URLSearchParams({ name, state: state || "", ...(joint ? { joint } : {}) })}`;
+  const retryHref = `/search?${new URLSearchParams({ name, state: state || "", ...(joint ? { joint } : {}), ...(company ? { company } : {}) })}`;
+  const externalCount = data?.external?.length ?? 0;
 
   const who = [name, joint].filter(Boolean).join(" or ");
   const where = !data
@@ -106,7 +110,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             {
               id: "name",
               label: "By Name",
-              content: <UnclaimedSearchForm defaults={{ name, jointHolder: joint, state }} />,
+              content: (
+                <UnclaimedSearchForm defaults={{ name, jointHolder: joint, company, state }} />
+              ),
             },
             { id: "folio", label: "By Company & Folio", content: <FolioLookup /> },
           ]}
@@ -145,7 +151,18 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           </Alert>
         )}
 
-        {data && data.total === 0 && (
+        {data?.companyFilter && !data.companyFilter.matched && (
+          <Alert variant="info" className="mb-5" role="status" data-testid="company-unmatched">
+            <InfoIcon aria-hidden="true" />
+            <AlertDescription>
+              We hold no records yet for a company called “{company}”, so every company was
+              searched.
+            </AlertDescription>
+          </Alert>
+        )}
+        {data && <SourceStatusNotice sources={data.sources} />}
+
+        {data && data.total === 0 && externalCount === 0 && (
           <div
             className="panel flex flex-col items-start gap-5 p-8 border-2 border-primary/20 bg-card shadow-sm rounded-xl"
             data-testid="search-no-match"
@@ -197,13 +214,13 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           </div>
         )}
 
-        {data && data.total > 0 && (
+        {data && (data.total > 0 || externalCount > 0) && (
           <>
             <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
               <h2 className="text-xl font-semibold text-fg">
-                <span className="tnum">{data.total}</span>
-                {data.truncated ? "+" : ""} {data.total === 1 ? "record" : "records"} for {who} in{" "}
-                {where}
+                <span className="tnum">{data.total + externalCount}</span>
+                {data.truncated ? "+" : ""} {data.total + externalCount === 1 ? "record" : "records"}{" "}
+                for {who} in {where}
               </h2>
               {data.liveRefreshId && <LiveRefresh id={data.liveRefreshId} />}
             </div>
@@ -216,7 +233,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 </AlertDescription>
               </Alert>
             )}
-            <SearchResults results={data.results} access={data.access} referralCode={ref} />
+            {data.total > 0 && (
+              <SearchResults results={data.results} access={data.access} referralCode={ref} />
+            )}
+            <ExternalResults records={data.external} />
             {data.access !== "public" && (
               <Alert variant="info" className="mt-8">
                 <InfoIcon aria-hidden="true" />

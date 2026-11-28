@@ -254,6 +254,37 @@ const iepf4: Row[] = [
     100,
     "03-Jan-2023",
   ],
+  // The whole name in the first-name column, as many filings store it.
+  [
+    "Manan Testholder",
+    "",
+    "",
+    "Rajesh Testholder",
+    "Gujarat",
+    "Ahmedabad",
+    "380001",
+    "JKL0000123456",
+    "Shares",
+    "0",
+    "",
+    150,
+    "21-Sep-2020",
+  ],
+  [
+    "Manan",
+    "",
+    "Fixtureson",
+    "Suresh Fixtureson",
+    "Maharashtra",
+    "Pune",
+    "411001",
+    "JKL0000654321",
+    "Shares",
+    "0",
+    "",
+    75,
+    "21-Sep-2020",
+  ],
 ];
 const iepf2: Row[] = [
   [
@@ -349,6 +380,20 @@ const TEST_PRICES: Record<string, number> = {
 };
 
 async function seedFolios() {
+  // Not in the seed catalogue: added here so the company search ("JK laxmi") has rows to find.
+  await prisma.company.upsert({
+    where: { slug: "jk-lakshmi-cement-limited" },
+    update: {},
+    create: {
+      slug: "jk-lakshmi-cement-limited",
+      name: "JK Lakshmi Cement Limited",
+      isin: "INE786A01032",
+      tickerNse: "JKLAKSHMI",
+      nodalOfficerName: "Not on record (test fixture)",
+      // The CIN check needs a CIN or a statute; a fixture should not invent a CIN.
+      statutoryBasis: "Test fixture: CIN not recorded",
+    },
+  });
   for (const [slug, price] of Object.entries(TEST_PRICES)) {
     await prisma.company.update({
       where: { slug },
@@ -375,6 +420,7 @@ async function seedFolios() {
     TVS: "tvs-motor-company-limited",
     BFS: "bajaj-finserv-limited",
     ITC: "itc-limited",
+    JKL: "jk-lakshmi-cement-limited",
   };
   const groups = new Map<string, { four: Row[]; two: Row[] }>();
   for (const [list, kind] of [

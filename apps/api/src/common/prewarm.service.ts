@@ -6,12 +6,7 @@ import { ENV, type Env } from "../config/env.js";
 import type pg from "pg";
 
 import { SEARCH_ENGINE, SEARCH_POOL } from "../modules/search/search.tokens.js";
-import {
-  RESULTS_BY_FOLIO,
-  RESULTS_BY_FOLIO_IN_STATE,
-  RESULTS_BY_ID,
-  RESULTS_BY_STATE,
-} from "../modules/search/search.service.js";
+import { WARM_STATEMENTS } from "../modules/search/search-results.js";
 import type { SearchEngine } from "../modules/search/search-engine.js";
 import { PrismaService } from "./prisma.service.js";
 
@@ -84,10 +79,7 @@ export class PrewarmService implements OnApplicationBootstrap {
       Array.from({ length: 10 }, async () => {
         const c = await this.pool.connect();
         try {
-          await c.query({ ...RESULTS_BY_STATE, values: [[], ["MAHARASHTRA"]] });
-          await c.query({ ...RESULTS_BY_ID, values: [[]] });
-          await c.query({ ...RESULTS_BY_FOLIO, values: [[], []] });
-          await c.query({ ...RESULTS_BY_FOLIO_IN_STATE, values: [[], [], "MAHARASHTRA"] });
+          for (const statement of WARM_STATEMENTS) await c.query(statement);
         } finally {
           c.release();
         }

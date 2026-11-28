@@ -33,6 +33,8 @@ import type { SessionClaims } from "../../common/auth/tokens.service.js";
 import { LiveMcaSyncService } from "./live-mca-sync.service.js";
 import { SearchDemandService } from "./search-demand.service.js";
 import { SearchService } from "./search.service.js";
+import { SearchClaimService } from "./search-claim.service.js";
+import { FederatedSearchService } from "./federation/federated-search.service.js";
 
 const name = z.string().trim().max(60).optional();
 
@@ -48,6 +50,8 @@ export const searchQuerySchema = z
       error: "Choose the state on the investor's last known address, or All India.",
     }),
     custodyStatus: z.enum(CUSTODY_STATUSES).optional(),
+    /** Optional company as typed ("JK laxmi"); blank means every company. */
+    company: z.string().trim().max(120).optional(),
   })
   .refine((q) => q.firstName || q.middleName || q.lastName || q.fullName, {
     message: "Enter the investor's name.",
@@ -87,6 +91,8 @@ export class SearchController {
     private readonly search: SearchService,
     private readonly live: LiveMcaSyncService,
     private readonly demand: SearchDemandService,
+    private readonly claims: SearchClaimService,
+    private readonly federated: FederatedSearchService,
   ) {}
 
   /**
@@ -101,7 +107,7 @@ export class SearchController {
     @CurrentUser() user: SessionClaims | undefined,
     @Req() req: AuthedRequest,
   ) {
-    return this.search.search(query, { user, ip: clientIp(req) });
+    return this.federated.search(query, { user, ip: clientIp(req) });
   }
 
   /**
@@ -163,6 +169,6 @@ export class SearchController {
     @CurrentUser() user: SessionClaims,
     @Req() req: AuthedRequest,
   ) {
-    return this.search.claim(body, user, clientIp(req));
+    return this.claims.claim(body, user, clientIp(req));
   }
 }
