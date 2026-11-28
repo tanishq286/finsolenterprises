@@ -141,12 +141,19 @@ const schema = z
  *
  * Checked apart from the schema above: nseinfo is optional, so a malformed
  * value switches it off (search answers from our own records) instead of
- * stopping the whole API at start-up.
+ * stopping the whole API at start-up. A trailing "/api" on the base URL is
+ * dropped by the provider: nseinfo's endpoints are rooted at the host.
  */
 const nseinfoSchema = z.object({
   NSEINFO_API_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
   NSEINFO_API_KEY: z.string().min(1).optional(),
-  NSEINFO_SEARCH_PATH: z.string().startsWith("/").default("/search"),
+  /** Results asked for per search (nseinfo allows 1..20; larger values are capped at 20). */
+  NSEINFO_LIMIT: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .default(10)
+    .transform((n) => Math.min(n, 20)),
   NSEINFO_TIMEOUT_MS: z.coerce.number().int().min(200).max(15_000).default(2500),
   NSEINFO_RETRIES: z.coerce.number().int().min(0).max(4).default(2),
   NSEINFO_CACHE_TTL_MS: z.coerce.number().int().min(0).max(3_600_000).default(600_000),

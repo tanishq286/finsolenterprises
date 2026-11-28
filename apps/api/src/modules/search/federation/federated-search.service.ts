@@ -37,11 +37,8 @@ export class FederatedSearchService {
     const name = typedName(input);
     const [local, ext] = await Promise.all([
       this.local.searchLocal(input, viewer),
-      this.nseinfo.search({
-        name,
-        company: input.company ?? null,
-        state: input.state === ALL_INDIA ? null : input.state,
-      }),
+      // nseinfo searches by the shareholder's own name only; the company is never sent.
+      this.nseinfo.search({ name, state: input.state === ALL_INDIA ? null : input.state }),
     ]);
     const { response, keys, parts } = local;
     const fresh = dedupeExternal(ext.holdings, keys);
