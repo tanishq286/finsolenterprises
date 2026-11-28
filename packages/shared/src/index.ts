@@ -16,3 +16,5 @@ export * from "./valuation.js";
 export * from "./identity.js";
 export * from "./market.js";
 export * from "./recoverable.js";
+export * from "./federation.js";
+export * from "./kag.js";

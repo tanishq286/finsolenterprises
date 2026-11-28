@@ -43,6 +43,10 @@ import { SearchController } from "./modules/search/search.controller.js";
 import { MeiliSearchEngine, PostgresSearchEngine } from "./modules/search/search-engine.js";
 import { SearchDemandService } from "./modules/search/search-demand.service.js";
 import { SearchService } from "./modules/search/search.service.js";
+import { CompanyMatcherService } from "./modules/search/company-matcher.service.js";
+import { SearchClaimService } from "./modules/search/search-claim.service.js";
+import { FederatedSearchService } from "./modules/search/federation/federated-search.service.js";
+import { NSEINFO_PROVIDER, NseInfoProvider } from "./modules/search/federation/nseinfo.provider.js";
 import { LiveMcaSyncService } from "./modules/search/live-mca-sync.service.js";
 import { SEARCH_ENGINE, SEARCH_POOL } from "./modules/search/search.tokens.js";
 import { StatsController } from "./modules/stats/stats.controller.js";
@@ -50,6 +54,8 @@ import { MarketController } from "./market/market.controller.js";
 import { defaultProviders, MarketService, QUOTE_PROVIDERS } from "./market/market.service.js";
 import { EquitiesService } from "./market/equities.service.js";
 import { ValuationController } from "./modules/valuation/valuation.controller.js";
+import { BriefController } from "./modules/brief/brief.controller.js";
+import { BriefService } from "./modules/brief/brief.service.js";
 
 /**
  * One module: the API is small enough that feature folders are clearer than
@@ -67,6 +73,7 @@ import { ValuationController } from "./modules/valuation/valuation.controller.js
   controllers: [
     TracesController,
     AdminTracesController,
+    BriefController,
     HealthController,
     AuthController,
     SearchController,
@@ -122,6 +129,11 @@ import { ValuationController } from "./modules/valuation/valuation.controller.js
     EmailOtpService,
     IntakeService,
     SearchService,
+    CompanyMatcherService,
+    SearchClaimService,
+    { provide: NSEINFO_PROVIDER, inject: [ENV], useFactory: (env: Env) => NseInfoProvider.fromEnv(env) },
+    FederatedSearchService,
+    BriefService,
     SearchDemandService,
     LiveMcaSyncService,
     CasesService,

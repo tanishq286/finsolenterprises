@@ -1822,7 +1822,7 @@ describe("companies and stats", () => {
     });
     await request(http).get("/api/v1/companies/no-such-co").expect(404);
     const stats = await request(http).get("/api/v1/stats").expect(200);
-    expect(stats.body.companies).toBe(15);
+    expect(stats.body.companies).toBe(16);
     expect(stats.body.folios).toBeGreaterThan(10);
   });
 });

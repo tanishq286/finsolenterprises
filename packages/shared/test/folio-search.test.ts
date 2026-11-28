@@ -9,6 +9,14 @@ describe("normalizeCompanyQuery", () => {
     expect(normalizeCompanyQuery("Larsen & Toubro")).toBe("larsen and toubro");
   });
 
+  it("joins initials and folds Lakshmi spellings", () => {
+    expect(normalizeCompanyQuery("J.K. Laxmi Cement Ltd")).toBe("jk lakshmi cement");
+    expect(normalizeCompanyQuery("JK laxmi")).toBe("jk lakshmi");
+    expect(normalizeCompanyQuery("j k lakshmi")).toBe("jk lakshmi");
+    expect(normalizeCompanyQuery("JK Lakshmi Cement Limited")).toBe("jk lakshmi cement");
+    expect(normalizeCompanyQuery("Laxmi Organic")).toBe("lakshmi organic");
+  });
+
   it("is capped at 80 characters and can come out empty", () => {
     expect(normalizeCompanyQuery("x".repeat(200)).length).toBeLessThanOrEqual(80);
     expect(normalizeCompanyQuery("Ltd.")).toBe("");
