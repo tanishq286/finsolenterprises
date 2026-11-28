@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ArrowRightIcon,
   CircleCheckIcon,
-  KeyRoundIcon,
   LoaderCircleIcon,
   LockIcon,
   SearchIcon,
@@ -16,15 +15,15 @@ import { COMPANY_QUERY_MAX, type FolioSearchResponse } from "@finsol/shared";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LoginGatewayDialog } from "@/components/auth/login-gateway-dialog";
 import { SearchResults } from "@/components/search/search-results";
+import { deeperTraceHref } from "@/components/site/cta";
 import { callApi } from "@/lib/api/client";
 
 /**
  * Company + folio lookup, for people holding a certificate. It runs as a
  * background request only: the folio number never enters the page URL or
  * the browser history. The public learns only whether a record exists; who
- * it belongs to opens after sign-in.
+ * it belongs to is confirmed by an analyst in a Deeper Trace.
  */
 export function FolioLookup() {
   const [company, setCompany] = React.useState("");
@@ -33,7 +32,6 @@ export function FolioLookup() {
   const [error, setError] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<FolioSearchResponse | null>(null);
   const [checkedCompany, setCheckedCompany] = React.useState("");
-  const [gatewayOpen, setGatewayOpen] = React.useState(false);
 
   async function lookUp() {
     setBusy(true);
@@ -55,7 +53,7 @@ export function FolioLookup() {
   }
 
   // Only non-sensitive fields go into the Deeper Trace link: never the folio.
-  const traceHref = `/deeper-trace?${new URLSearchParams({ company: checkedCompany })}`;
+  const traceHref = deeperTraceHref({ company: checkedCompany });
 
   return (
     <div className="grid gap-5">
@@ -117,8 +115,8 @@ export function FolioLookup() {
         </div>
         <p className="mt-3 flex items-start gap-1.5 text-sm text-fg-3">
           <LockIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-          An exact match on the folio printed on the certificate. Who a record belongs to is shown
-          only after a free sign-in.
+          An exact match on the folio printed on the certificate. Who a record belongs to is
+          confirmed by an analyst in a Deeper Trace.
         </p>
       </form>
 
@@ -136,21 +134,15 @@ export function FolioLookup() {
               record matches this company and folio
             </p>
             <p className="text-fg-2">
-              Sign in free to see whose name it is in and what it holds, or ask an analyst to trace
-              it for you. Nothing is payable upfront.
+              An analyst confirms whose name it is in and what it holds in a Deeper Trace. The
+              company is filled in for you; the folio stays with you. Nothing is payable upfront.
             </p>
-            <div className="flex flex-wrap gap-3">
-              <Button className="whitespace-nowrap" onClick={() => setGatewayOpen(true)}>
-                <KeyRoundIcon aria-hidden="true" />
-                Sign in to see the record
-              </Button>
-              <Button asChild variant="outline" className="whitespace-nowrap">
-                <Link href={traceHref}>
-                  Request a Deeper Trace
-                  <ArrowRightIcon aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
+            <Button asChild className="w-fit whitespace-nowrap">
+              <Link href={traceHref}>
+                Continue to Deeper Trace
+                <ArrowRightIcon aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
         )}
 
@@ -179,13 +171,6 @@ export function FolioLookup() {
           </div>
         )}
       </div>
-
-      <LoginGatewayDialog
-        open={gatewayOpen}
-        onOpenChange={setGatewayOpen}
-        reason="to see who this record belongs to"
-        onSignedIn={() => void lookUp()}
-      />
     </div>
   );
 }

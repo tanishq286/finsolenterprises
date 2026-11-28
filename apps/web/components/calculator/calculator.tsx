@@ -33,7 +33,7 @@ import { Select } from "@/components/ui/select";
 import { readWho } from "@/components/auth/account-link";
 import { LoginGatewayDialog } from "@/components/auth/login-gateway-dialog";
 import { DossierLeadDialog } from "@/components/calculator/dossier-lead-dialog";
-import { CHECK_CTA } from "@/components/site/cta";
+import { CHECK_CTA, TRACE_PATH, deeperTraceHref } from "@/components/site/cta";
 import { callApi, ClientApiError } from "@/lib/api/client";
 import { actionCount, holdingKey, syncedText, upsertHolding } from "@/lib/calculator";
 import { formatCount, formatPaise, formatPaiseCompact, formatPaisePlus } from "@/lib/format";
@@ -738,11 +738,11 @@ export function Calculator() {
                           {plural(actionCount(r.valuation), "event")})
                         </button>
                       )}
-                      <Link href="/search" className="text-fg-2 underline-offset-4 hover:underline">
+                      <Link href={TRACE_PATH} className="text-fg-2 underline-offset-4 hover:underline">
                         Check the family&apos;s name
                       </Link>
                       <Link
-                        href={`/deeper-trace?${new URLSearchParams({ company: r.valuation.name })}`}
+                        href={deeperTraceHref({ company: r.valuation.name })}
                         className="text-fg-2 underline-offset-4 hover:underline"
                       >
                         Deeper Trace this holding
@@ -805,7 +805,7 @@ export function Calculator() {
                 Are any of these unclaimed? Check the family&apos;s name in three minutes.
               </p>
               <Button asChild variant="outline" className="shrink-0 whitespace-nowrap">
-                <Link href="/search">
+                <Link href={TRACE_PATH}>
                   <SearchIcon aria-hidden="true" />
                   {CHECK_CTA}
                   <ArrowRightIcon aria-hidden="true" />

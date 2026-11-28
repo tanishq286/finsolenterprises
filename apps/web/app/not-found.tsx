@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { Wordmark } from "@/components/brand/wordmark";
 import { Button } from "@/components/ui/button";
-import { CHECK_CTA } from "@/components/site/cta";
+import { CHECK_CTA, TRACE_PATH } from "@/components/site/cta";
 import { RouteMark } from "@/components/brand/route-mark";
 
 export default function NotFound() {
@@ -28,7 +28,7 @@ export default function NotFound() {
             <Link href="/">Go to the home page</Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/search">{CHECK_CTA}</Link>
+            <Link href={TRACE_PATH}>{CHECK_CTA}</Link>
           </Button>
         </div>
       </main>

@@ -21,6 +21,8 @@ export const traceSchema = z
     relationship: z.enum(["SELF", "FAMILY", "AUTHORISED_REPRESENTATIVE", "LEGAL_HEIR"]),
     oldCity: z.string().trim().max(100).optional(),
     oldAddress: z.string().trim().max(300).optional(),
+    /** Other spellings, maiden or family names; kept inside the encrypted details. */
+    alternateNames: z.string().trim().max(300).optional(),
     certificateStatus: z.enum(["AVAILABLE", "LOST", "PARTIAL", "UNKNOWN"]).optional(),
     companies: z.string().trim().max(500).optional(),
     years: z.string().trim().max(100).optional(),

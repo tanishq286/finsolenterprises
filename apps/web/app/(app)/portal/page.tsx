@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRightIcon, FolderOpenIcon, SearchIcon } from "lucide-react";
 
+import { TRACE_PATH } from "@/components/site/cta";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { api } from "@/lib/api/server";
@@ -42,7 +43,7 @@ export default async function PortalPage() {
             by finding the holding.
           </p>
           <Button asChild>
-            <Link href="/search">
+            <Link href={TRACE_PATH}>
               <SearchIcon aria-hidden="true" />
               Search unclaimed shares
             </Link>

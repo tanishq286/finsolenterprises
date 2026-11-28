@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { BRAND_EMAILS, isIndianState, STATE_LABELS, type IndianState } from "@finsol/shared";
 
+import { TRACE_PATH } from "@/components/site/cta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -173,7 +174,7 @@ export default async function PartnersPage({
               <p className="mt-1 max-w-[60ch] text-fg-2">
                 Are you a CA, CS, advocate or advisor? Apply to be the first listed partner in your
                 city. Families can still{" "}
-                <Link href="/search" className="link">
+                <Link href={TRACE_PATH} className="link">
                   check for unclaimed holdings
                 </Link>{" "}
                 directly.
@@ -209,7 +210,7 @@ export default async function PartnersPage({
                 </p>
                 {a.bio && <p className="text-sm text-fg-2">{a.bio}</p>}
                 <Button asChild variant="ghost" size="sm" className="mt-auto justify-self-start">
-                  <Link href={`/search?ref=${a.referralCode}`}>
+                  <Link href={`${TRACE_PATH}?ref=${a.referralCode}`}>
                     Search with {a.name.split(" ")[0]}
                     <ArrowRightIcon aria-hidden="true" />
                   </Link>

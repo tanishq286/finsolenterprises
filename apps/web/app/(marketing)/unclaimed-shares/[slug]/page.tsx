@@ -17,7 +17,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { getCompany, listCompanies } from "@/lib/companies";
 import { exampleYearFor } from "@/lib/calculator";
 import { companyDisplayName, formatCount, formatDate, formatPaise } from "@/lib/format";
-import { CHECK_CTA } from "@/components/site/cta";
+import { CHECK_CTA, TRACE_PATH } from "@/components/site/cta";
 import { SITE_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +38,7 @@ export async function generateMetadata({
   const name = companyDisplayName(c.name);
   return {
     title: `Recover unclaimed ${name} shares and dividends`,
-    description: `Unclaimed ${name} shares recovered end to end by Finsol Enterprises: bonus and split history, the latest available share price and a free 3-Minute Check. No upfront fee.`,
+    description: `Unclaimed ${name} shares recovered end to end by Finsol Enterprises: bonus and split history, the latest available share price and a free Recovery Trace. No upfront fee.`,
     alternates: { canonical: `/unclaimed-shares/${c.slug}` },
   };
 }
@@ -151,7 +151,7 @@ export default async function CompanyGuidePage({ params }: { params: Promise<{ s
       <p className="mt-3 text-base font-medium text-signal">{BRAND.promise.join(" • ")}</p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Button asChild size="lg">
-          <Link href="/search">
+          <Link href={TRACE_PATH}>
             <SearchIcon aria-hidden="true" />
             {CHECK_CTA}
           </Link>
@@ -367,7 +367,7 @@ export default async function CompanyGuidePage({ params }: { params: Promise<{ s
               </p>
             )}
             <Button asChild variant="outline" size="sm" className="mt-4">
-              <Link href="/search">
+              <Link href={TRACE_PATH}>
                 Check your family&apos;s name
                 <ArrowRightIcon aria-hidden="true" />
               </Link>

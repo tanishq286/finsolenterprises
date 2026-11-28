@@ -69,7 +69,7 @@ describe("owner email sign-in through the BFF", () => {
   it("the gateway sends visitors to a Deeper Trace while sign-in is owner-only", () => {
     const dialog = read("../components/auth/login-gateway-dialog.tsx");
     expect(dialog).toContain("ownerOnly ?");
-    expect(dialog).toContain('href="/deeper-trace"');
+    expect(dialog).toContain("href={DEEPER_TRACE_HREF}");
     const form = read("../components/auth/login-form.tsx");
     expect(form).toContain('"auth/email-otp/request"');
     expect(form).toContain('"auth/email-otp/verify"');

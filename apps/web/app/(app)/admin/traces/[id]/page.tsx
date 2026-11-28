@@ -15,6 +15,7 @@ interface Trace {
     relationship: string;
     oldCity?: string;
     oldAddress?: string;
+    alternateNames?: string;
     certificateStatus?: "AVAILABLE" | "LOST" | "PARTIAL" | "UNKNOWN";
     companies?: string;
     years?: string;
@@ -63,6 +64,8 @@ export default async function TraceDetail({ params }: { params: Promise<{ id: st
             : ""}{" "}
           · {data.details?.contact?.email ?? "No email"}
         </dd>
+        <dt>Alternate or family names</dt>
+        <dd>{data.details?.alternateNames || "None supplied"}</dd>
         <dt>Physical Certificate Status</dt>
         <dd>{data.details?.certificateStatus ?? "UNKNOWN"}</dd>
         <dt>Optional clues</dt>

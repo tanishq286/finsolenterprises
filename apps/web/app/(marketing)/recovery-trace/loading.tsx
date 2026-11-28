@@ -5,7 +5,7 @@ export default function SearchLoading() {
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16">
       <h1 className="display max-w-[20ch] text-[clamp(2rem,4vw,3rem)] text-fg">
-        Start your 3-Minute Check
+        Start your Recovery Trace
       </h1>
       <p
         role="status"

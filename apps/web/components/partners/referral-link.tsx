@@ -3,19 +3,20 @@
 import * as React from "react";
 import { CheckIcon, CopyIcon, Link2Icon } from "lucide-react";
 
+import { TRACE_PATH } from "@/components/site/cta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 
 const DESTINATIONS = [
-  { path: "/search", label: "Name search" },
+  { path: TRACE_PATH, label: "Recovery Trace (name search)" },
   { path: "/calculator", label: "Old shares calculator" },
   { path: "/", label: "Home page" },
 ];
 
 /** Builds a referral link: the destination plus ?ref=CODE, and an optional campaign tag. */
 export function ReferralLink({ code, origin }: { code: string; origin: string }) {
-  const [path, setPath] = React.useState("/search");
+  const [path, setPath] = React.useState<string>(TRACE_PATH);
   const [campaign, setCampaign] = React.useState("");
   const [copied, setCopied] = React.useState(false);
   const url = new URL(path, origin);

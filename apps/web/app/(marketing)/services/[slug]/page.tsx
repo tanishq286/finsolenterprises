@@ -10,6 +10,7 @@ import {
   serviceBySlug,
 } from "@finsol/shared";
 
+import { CHECK_CTA, TRACE_PATH } from "@/components/site/cta";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -116,12 +117,12 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
             {s.status === "taking-cases" ? (
               <>
                 <p className="text-fg-2">
-                  Start with the free 3-Minute Check: just a name and a state.
+                  Start with the free Recovery Trace: just a name and a state.
                 </p>
                 <Button asChild>
-                  <Link href="/search">
+                  <Link href={TRACE_PATH}>
                     <SearchIcon aria-hidden="true" />
-                    Start 3-Minute Check
+                    {CHECK_CTA}
                   </Link>
                 </Button>
               </>

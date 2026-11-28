@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   CheckIcon,
   HandCoinsIcon,
-  KeyRoundIcon,
+  FileSearchIcon,
   LockIcon,
   SendIcon,
   UserRoundIcon,
@@ -20,7 +20,6 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
-import { LoginGatewayDialog } from "@/components/auth/login-gateway-dialog";
 import { ClaimDialog } from "@/components/search/claim-dialog";
 import { formatCount, formatPaiseCompact } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -79,9 +78,10 @@ function Fact({
 }
 
 /**
- * Results of the 3-Minute Check. The public sees who matched and where;
- * after the Login Gateway, members see the company, shares and value. Folio
- * numbers stay masked until the member's analyst releases them.
+ * Stage 1 results of the Recovery Trace. The public sees who matched and
+ * where; the company, shares and value are confirmed in the Deeper Trace
+ * (Stage 2, #deeper-trace on the same page). Signed-in staff see them here.
+ * Folio numbers stay masked until an analyst releases them.
  */
 export function SearchResults({
   results,
@@ -94,7 +94,6 @@ export function SearchResults({
 }) {
   const [selected, setSelected] = React.useState<string[]>([]);
   const [claimOpen, setClaimOpen] = React.useState(false);
-  const [gatewayOpen, setGatewayOpen] = React.useState(false);
   // A partner's referral link sets ?ref=; it is kept for later searches in this tab.
   const [ref] = React.useState(() => {
     if (referralCode || typeof window === "undefined") return referralCode;
@@ -124,10 +123,10 @@ export function SearchResults({
     setSelected((s) =>
       s.includes(id) ? s.filter((x) => x !== id) : s.length >= MAX_SELECT ? s : [...s, id],
     );
-  const signIn = (
-    <button type="button" className="link font-medium" onClick={() => setGatewayOpen(true)}>
-      Sign in to see
-    </button>
+  const viaTrace = (
+    <a href="#deeper-trace" className="link font-medium">
+      Via Deeper Trace
+    </a>
   );
 
   return (
@@ -136,12 +135,15 @@ export function SearchResults({
         <div className="panel mb-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <p className="text-base text-fg-2">
             <LockIcon className="mr-1.5 inline size-4 text-signal" aria-hidden="true" />
-            Company names, share counts and values are restricted: they open after a free sign-in.
-            Folio numbers stay hidden until our team has verified the claim.
+            Company names, share counts and values stay private. A Finsol analyst confirms them
+            for you in a Deeper Trace, free and with nothing payable upfront. Folio numbers stay
+            hidden until our team has verified the claim.
           </p>
-          <Button className="shrink-0 whitespace-nowrap" onClick={() => setGatewayOpen(true)}>
-            <KeyRoundIcon aria-hidden="true" />
-            Open the Login Gateway
+          <Button asChild className="shrink-0 whitespace-nowrap">
+            <a href="#deeper-trace">
+              <FileSearchIcon aria-hidden="true" />
+              Continue to Deeper Trace
+            </a>
           </Button>
         </div>
       )}
@@ -209,7 +211,7 @@ export function SearchResults({
                         ) : (
                           <span className="inline-flex items-center gap-1.5">
                             <LockIcon className="size-3.5 shrink-0 text-fg-3" aria-hidden="true" />
-                            <span aria-label="Company name hidden until you sign in">
+                            <span aria-label="Company name confirmed in a Deeper Trace">
                               {r.companyName}
                             </span>
                           </span>
@@ -231,7 +233,7 @@ export function SearchResults({
                           <Fact label="Record type">Unclaimed dividend listing</Fact>
                           <Fact label="Amount listed">
                             {r.unclaimedDividendPaise === null ? (
-                              signIn
+                              viaTrace
                             ) : (
                               <span className="tnum font-semibold">
                                 {formatPaiseCompact(r.unclaimedDividendPaise)}
@@ -243,7 +245,7 @@ export function SearchResults({
                         <>
                           <Fact label="Shares today">
                             {isPublic ? (
-                              signIn
+                              viaTrace
                             ) : r.postActionShares === null ? (
                               "Unknown"
                             ) : (
@@ -252,7 +254,7 @@ export function SearchResults({
                           </Fact>
                           <Fact label="Estimated value">
                             {isPublic ? (
-                              signIn
+                              viaTrace
                             ) : r.estimatedTotalValuePaise === null ? (
                               "Not available"
                             ) : (
@@ -279,7 +281,7 @@ export function SearchResults({
                           ? `Source retrieved ${new Date(r.source.retrievedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}. `
                           : ""}
                         {isPublic
-                          ? "Sign in to see the company, shares and value."
+                          ? "An analyst confirms the company, shares and value in a Deeper Trace."
                           : r.folioReleased
                             ? "Folio released by your analyst."
                             : "Your analyst confirms the folio during verification."}
@@ -344,7 +346,6 @@ export function SearchResults({
         folioIds={selected}
         referralCode={ref}
       />
-      <LoginGatewayDialog open={gatewayOpen} onOpenChange={setGatewayOpen} />
     </div>
   );
 }

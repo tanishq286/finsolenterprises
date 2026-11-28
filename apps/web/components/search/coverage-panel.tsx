@@ -43,13 +43,13 @@ export function CoveragePanel({
           </dd>
         </div>
         <div>
-          <dt className="text-fg-3">Companies with holder records</dt>
+          <dt className="text-fg-3">Companies in our index</dt>
           <dd className="text-fg">
             {coverage.companiesWithRecordsCount === 0
               ? "None yet"
               : companies.length
                 ? companies.map((c) => `${c.name} (${formatCount(c.records)})`).join(", ")
-                : `${formatCount(coverage.companiesWithRecordsCount)} (names shown after sign-in)`}
+                : `${formatCount(coverage.companiesWithRecordsCount)} (names are not shown publicly)`}
           </dd>
         </div>
         <div>

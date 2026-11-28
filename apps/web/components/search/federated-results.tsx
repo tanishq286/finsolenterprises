@@ -122,7 +122,7 @@ export function ExternalResults({ records }: { records?: FederatedRecord[] }) {
               <p className="text-xs text-fg-3">
                 Source answered {when(r.provenance.fetchedAt)}
                 {r.provenance.cached ? " (cached)" : ""}.
-                {isPublic ? " Sign in to see the company and amounts." : ""}
+                {isPublic ? " An analyst confirms the company and amounts in a Deeper Trace." : ""}
               </p>
             </article>
           </li>

@@ -38,6 +38,7 @@ export function DeeperTrace({
   const [years, setYears] = useState("");
   const [oldAddress, setOldAddress] = useState("");
   const [oldCity, setOldCity] = useState("");
+  const [alternateNames, setAlternateNames] = useState("");
   const [holderPan, setHolderPan] = useState("");
   const [certificateStatus, setCertificateStatus] = useState<
     "UNKNOWN" | "AVAILABLE" | "LOST" | "PARTIAL"
@@ -99,6 +100,7 @@ export function DeeperTrace({
             relationship,
             oldCity: oldCity || undefined,
             oldAddress: oldAddress || undefined,
+            alternateNames: alternateNames.trim() || undefined,
             certificateStatus,
             companies: companies || undefined,
             years: years || undefined,
@@ -175,7 +177,7 @@ export function DeeperTrace({
             </div>
             {companies && (
               <div className="flex justify-between items-center text-sm">
-                <span className="text-fg-3">Suspected Companies:</span>
+                <span className="text-fg-3">Companies:</span>
                 <span className="font-medium text-fg">{companies}</span>
               </div>
             )}
@@ -215,7 +217,7 @@ export function DeeperTrace({
           <div className="mb-6 flex items-center justify-between border-b border-border pb-4">
             <div className="flex items-center gap-2">
               <FileSearchIcon className="size-5 text-primary" />
-              <h3 className="font-semibold text-fg">Deeper Archival Trace Gateway</h3>
+              <h3 className="font-semibold text-fg">Deeper Trace request</h3>
             </div>
             <div className="flex items-center gap-1 text-xs font-medium text-fg-3">
               <span
@@ -253,14 +255,18 @@ export function DeeperTrace({
                     htmlFor="trace-companies"
                     className="block text-sm font-medium text-fg mb-1"
                   >
-                    Suspected Companies
+                    Company
                   </label>
                   <Input
                     id="trace-companies"
                     value={companies}
                     onChange={(e) => setCompanies(e.target.value)}
                     placeholder="e.g. Reliance, Tata Motors, L&T, HUL"
+                    aria-describedby="trace-companies-help"
                   />
+                  <p id="trace-companies-help" className="mt-1 text-xs text-fg-3">
+                    Separate several companies with commas.
+                  </p>
                 </div>
                 <div>
                   <label htmlFor="trace-years" className="block text-sm font-medium text-fg mb-1">
@@ -273,6 +279,19 @@ export function DeeperTrace({
                     placeholder="e.g. 1985 - 2005"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="trace-alternate" className="block text-sm font-medium text-fg mb-1">
+                  Alternate or family names (optional)
+                </label>
+                <Input
+                  id="trace-alternate"
+                  value={alternateNames}
+                  onChange={(e) => setAlternateNames(e.target.value)}
+                  placeholder="Other spellings, maiden name, initials, father's or husband's name"
+                  maxLength={300}
+                />
               </div>
 
               <div>
@@ -362,8 +381,8 @@ export function DeeperTrace({
               {guest && (
                 <div className="rounded-lg border border-border bg-muted/30 p-4">
                   <p className="mb-3 text-sm text-fg-2">
-                    Your contact details. We can&apos;t text sign-in codes right now, so a Finsol
-                    analyst will call this number to verify it before any search starts.
+                    Your contact details. No account is needed: a Finsol analyst will call this
+                    number to verify it before any search starts.
                   </p>
                   <ContactFields value={contact} onChange={setContact} idPrefix="trace-c" />
                 </div>

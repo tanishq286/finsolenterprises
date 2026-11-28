@@ -2,13 +2,12 @@ import Link from "next/link";
 
 import { Wordmark } from "@/components/brand/wordmark";
 import { Button } from "@/components/ui/button";
-import { CHECK_CTA } from "@/components/site/cta";
+import { CHECK_CTA, TRACE_PATH } from "@/components/site/cta";
 import { NavLinks } from "@/components/site/nav-links";
 import { AccountLink } from "@/components/auth/account-link";
 
 const NAV = [
-  { href: "/search", label: "3-Minute Check" },
-  { href: "/deeper-trace", label: "Deeper Trace" },
+  { href: TRACE_PATH, label: "Recovery Trace" },
   { href: "/services", label: "Services" },
   { href: "/calculator", label: "Calculator" },
   { href: "/unclaimed-shares", label: "Companies" },
@@ -35,7 +34,7 @@ export function MarketingHeader() {
             size="sm"
             className="hidden whitespace-nowrap sm:inline-flex lg:hidden 2xl:inline-flex"
           >
-            <Link href="/search">{CHECK_CTA}</Link>
+            <Link href={TRACE_PATH}>{CHECK_CTA}</Link>
           </Button>
         </div>
       </div>
