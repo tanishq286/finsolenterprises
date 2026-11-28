@@ -6,8 +6,9 @@ import { loadEnv } from "../src/config/env.js";
 import { adaptNseInfoAnswer } from "../src/modules/search/federation/nseinfo.adapter.js";
 import {
   NseInfoProvider,
+  narrowByName,
   nseinfoBase,
-  nseinfoQuery,
+  nseinfoName,
   type ExternalAnswer,
   type ExternalQuery,
   type NseInfoConfig,
@@ -123,12 +124,20 @@ describe("adaptNseInfoAnswer", () => {
   });
 });
 
-describe("nseinfo query and base URL", () => {
-  it("sends the name with spaces collapsed, and skips names with fewer than 3 letters or digits", () => {
-    expect(nseinfoQuery("  Asha   Testholder ")).toBe("Asha Testholder");
-    expect(nseinfoQuery("A. B")).toBeNull();
-    expect(nseinfoQuery("A-B-C")).toBe("A-B-C");
-    expect(nseinfoQuery("x".repeat(101))).toBeNull();
+describe("nseinfo name and base URL", () => {
+  it("sends the first word as first_name and keeps the rest to narrow by; skips short first words", () => {
+    expect(nseinfoName("  Asha   Kumari  Testholder ")).toEqual({ firstName: "Asha", rest: ["KUMARI", "TESTHOLDER"] });
+    expect(nseinfoName("Asha")).toEqual({ firstName: "Asha", rest: [] });
+    expect(nseinfoName("A. Testholder")).toBeNull();
+    expect(nseinfoName("A-B-C")).toEqual({ firstName: "A-B-C", rest: [] });
+    expect(nseinfoName("x".repeat(101))).toBeNull();
+  });
+
+  it("keeps the rows that hold any of the other typed words", () => {
+    const rows = [HOLDING, { ...HOLDING, holderName: "ASHA OTHERNAME" }];
+    expect(narrowByName(rows, [])).toHaveLength(2);
+    expect(narrowByName(rows, ["TESTHOLDER"])).toEqual([HOLDING]);
+    expect(narrowByName(rows, ["NOBODY"])).toEqual([]);
   });
 
   it("drops a trailing /api and slashes from the base URL", () => {
@@ -148,15 +157,28 @@ const CONFIG: NseInfoConfig = {
 
 type Call = { url: string; init: RequestInit };
 
-/** A fetch that answers from a script, one entry per call, and records each call. */
-function scriptedFetch(script: Array<() => Response | Promise<Response>>) {
+const LIVE_STATES = ["MAHARASHTRA", "ANDHRA PRADESH", "ORISSA", "DADRA AND NAGAR HAVELI", "DAMAN AND DIU"];
+
+/**
+ * A fetch that answers /v1/search from a script, one entry per call, and
+ * records each call; /v1/states is answered by `states` and recorded apart.
+ */
+function scriptedFetch(
+  script: Array<() => Response | Promise<Response>>,
+  states: () => Response | Promise<Response> = () => new Response(JSON.stringify({ states: LIVE_STATES }), { status: 200 }),
+) {
   const calls: Call[] = [];
+  const stateCalls: Call[] = [];
   const fn = (async (url: string, init: RequestInit) => {
+    if (new URL(url).pathname === "/v1/states") {
+      stateCalls.push({ url, init });
+      return states();
+    }
     calls.push({ url, init });
     const step = script[Math.min(calls.length - 1, script.length - 1)]!;
     return step();
   }) as unknown as typeof fetch;
-  return { fn, calls };
+  return { fn, calls, stateCalls };
 }
 
 const ok = (body: unknown) => () => new Response(JSON.stringify(body), { status: 200 });
@@ -176,41 +198,77 @@ describe("NseInfoProvider", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("calls GET /v1/search with only the name in q, the key only in X-API-Key", async () => {
-    const { fn, calls } = scriptedFetch([OK]);
-    const a = await new NseInfoProvider(CONFIG, fn).search(Q);
+  it("calls GET /v1/search with first_name and state, the key only in X-API-Key", async () => {
+    const { fn, calls, stateCalls } = scriptedFetch([OK]);
+    const a = await new NseInfoProvider(CONFIG, fn).search({ name: "Asha", state: "MAHARASHTRA" });
     expect(a.status).toMatchObject({ source: "nseinfo", status: "ok", count: 1 });
+    expect(a.status).not.toHaveProperty("hint");
     expect(a.holdings[0]).toMatchObject({ holderName: "ASHA KUMARI TESTHOLDER", companyName: null });
     expect(a.fetchedAt).not.toBeNull();
     const url = new URL(calls[0]!.url);
     expect(url.origin + url.pathname).toBe("https://source.example.test/v1/search");
-    expect([...url.searchParams.keys()].sort()).toEqual(["limit", "q", "state"]);
-    expect(url.searchParams.get("q")).toBe("Asha Testholder");
+    expect([...url.searchParams.keys()].sort()).toEqual(["first_name", "limit", "state"]);
+    expect(url.searchParams.get("first_name")).toBe("Asha");
     expect(url.searchParams.get("state")).toBe("MAHARASHTRA");
     expect(url.searchParams.get("limit")).toBe("10");
-    expect(calls[0]!.url).not.toContain("sk_test_secret");
-    expect(calls[0]!.init.method).toBe("GET");
-    const headers = calls[0]!.init.headers as Record<string, string>;
-    expect(headers["X-API-Key"]).toBe("sk_test_secret");
-    expect(headers).not.toHaveProperty("Authorization");
+    for (const c of [...calls, ...stateCalls]) {
+      expect(c.url).not.toContain("sk_test_secret");
+      expect(c.init.method).toBe("GET");
+      const headers = c.init.headers as Record<string, string>;
+      expect(headers["X-API-Key"]).toBe("sk_test_secret");
+      expect(headers.Accept).toBe("application/json");
+      expect(headers["User-Agent"]).toBe("FinsolRecoveryOS/1.0");
+      expect(headers).not.toHaveProperty("Authorization");
+    }
+    expect(new URL(stateCalls[0]!.url).pathname).toBe("/v1/states");
   });
 
-  it("sends a state by name, omits it for All India, and caps the limit at 20", async () => {
-    const { fn, calls } = scriptedFetch([OK]);
+  it("sends the first word only, asks for 20 rows, and keeps the rows matching the other words", async () => {
+    const other = { ...ROW, id: 2, middle_name: null, last_name: "OTHERNAME" };
+    const { fn, calls } = scriptedFetch([ok(answerOf([ROW, other]))]);
+    const a = await new NseInfoProvider(CONFIG, fn).search(Q);
+    const params = new URL(calls[0]!.url).searchParams;
+    expect(params.get("first_name")).toBe("Asha");
+    expect(params.get("limit")).toBe("20");
+    expect(calls[0]!.url).not.toContain("Testholder");
+    expect(a.holdings.map((h) => h.holderName)).toEqual(["ASHA KUMARI TESTHOLDER"]);
+    expect(a.status.count).toBe(1);
+  });
+
+  it("maps states to the live /v1/states names, once per old name, and reads the list once", async () => {
+    const { fn, calls, stateCalls } = scriptedFetch([OK]);
     const p = new NseInfoProvider({ ...CONFIG, limit: 50 }, fn);
-    await p.search({ name: "Asha Testholder", state: "ANDHRA_PRADESH" });
-    await p.search({ name: "Asha Testholder", state: null });
-    const [first, second] = calls.map((c) => new URL(c.url).searchParams);
-    expect(first!.get("state")).toBe("ANDHRA PRADESH");
-    expect(first!.get("limit")).toBe("20");
-    expect(second!.has("state")).toBe(false);
+    await p.search({ name: "Asha", state: "ODISHA" });
+    await p.search({ name: "Asha", state: "TELANGANA" });
+    await p.search({ name: "Asha", state: "DADRA_AND_NAGAR_HAVELI_AND_DAMAN_AND_DIU" });
+    const sent = calls.map((c) => new URL(c.url).searchParams.get("state"));
+    expect(sent).toEqual(["ORISSA", "ANDHRA PRADESH", "DADRA AND NAGAR HAVELI", "DAMAN AND DIU"]);
+    expect(new URL(calls[0]!.url).searchParams.get("limit")).toBe("20");
+    expect(stateCalls).toHaveLength(1);
   });
 
-  it("does not call nseinfo for a name with fewer than 3 letters or digits", async () => {
+  it("falls back to the default names when /v1/states fails, and does not ask for a state it does not list", async () => {
+    const down = scriptedFetch([OK], () => new Response("no", { status: 403 }));
+    const a = await new NseInfoProvider(CONFIG, down.fn).search({ name: "Asha", state: "PUDUCHERRY" });
+    expect(a.status.status).toBe("ok");
+    expect(new URL(down.calls[0]!.url).searchParams.get("state")).toBe("PONDICHERRY");
+
     const { fn, calls } = scriptedFetch([OK]);
-    const a = await new NseInfoProvider(CONFIG, fn).search({ name: "A. B", state: null });
+    const b = await new NseInfoProvider(CONFIG, fn).search({ name: "Asha", state: "KERALA" });
     expect(calls).toHaveLength(0);
-    expect(a).toMatchObject({ status: { status: "ok", count: 0 }, holdings: [], fetchedAt: null });
+    expect(b).toMatchObject({ status: { status: "ok", count: 0 }, holdings: [] });
+  });
+
+  it("skips nseinfo for All India with a select-state hint, and for a short first word", async () => {
+    const { fn, calls, stateCalls } = scriptedFetch([OK]);
+    const p = new NseInfoProvider(CONFIG, fn);
+    const all = await p.search({ name: "Asha Testholder", state: null });
+    expect(all).toMatchObject({ status: { status: "ok", count: 0, hint: "select_state" }, holdings: [], fetchedAt: null });
+    const short = await p.search({ name: "A. B", state: "MAHARASHTRA" });
+    expect(short).toMatchObject({ status: { status: "ok", count: 0 }, holdings: [], fetchedAt: null });
+    expect(short.status).not.toHaveProperty("hint");
+    expect(calls).toHaveLength(0);
+    expect(stateCalls).toHaveLength(0);
   });
 
   it("answers a repeat query from the cache, whatever its case or spacing", async () => {
@@ -218,6 +276,7 @@ describe("NseInfoProvider", () => {
     const p = new NseInfoProvider(CONFIG, fn);
     const first = await p.search(Q);
     const again = await p.search({ name: "  asha   TESTHOLDER ", state: "MAHARASHTRA" });
+    expect(again.holdings).toHaveLength(1);
     expect(calls).toHaveLength(1);
     expect(again.status.cached).toBe(true);
     expect(again.fetchedAt).toBe(first.fetchedAt);
@@ -247,8 +306,8 @@ describe("NseInfoProvider", () => {
     expect(Date.now() - started).toBeLessThan(1_000);
   });
 
-  it("does not retry a 4xx, and does not cache a failure", async () => {
-    const { fn, calls } = scriptedFetch([() => new Response("no", { status: 401 }), OK]);
+  it("does not retry a 4xx (such as 422), and does not cache a failure", async () => {
+    const { fn, calls } = scriptedFetch([() => new Response("no", { status: 422 }), OK]);
     const p = new NseInfoProvider(CONFIG, fn);
     expect((await p.search(Q)).status.status).toBe("degraded");
     expect(calls).toHaveLength(1);

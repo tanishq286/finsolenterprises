@@ -150,11 +150,18 @@ See `.env.example` for the full list.
 
 `GET /api/v1/search/unclaimed` always answers from the local IEPF tables. When both
 `NSEINFO_API_BASE_URL` and `NSEINFO_API_KEY` are set, the API also calls
-`GET {base}/v1/search?q=&state=&limit=` with the key in an `X-API-Key` header (a trailing
-`/api` on the base URL is dropped). `q` is only the shareholder's own name, never the company
-or a relative's name; a name with fewer than three letters or digits is not sent, and that
-source then reports `ok` with no rows. `state` is sent by name (`ANDHRA PRADESH`) and left out
-for All India. The key never leaves the server. Each call has a timeout and retries (it honours
+`GET {base}/v1/search?first_name=&state=&limit=` with the key in an `X-API-Key` header,
+`Accept: application/json` and `User-Agent: FinsolRecoveryOS/1.0` (a trailing `/api` on the
+base URL is dropped). `first_name` is the first word of the shareholder's own name, never the
+company or a relative's name; when more words are typed, 20 rows are asked for and only those
+holding at least one of the other words are kept. A first word with fewer than three letters
+or digits is not sent, and that source then reports `ok` with no rows. nseinfo requires a
+state, so an All India search does not call it: the source reports `ok` with
+`hint: "select_state"` and the page suggests choosing a state. The state is sent by the
+legacy IEPF name that `GET {base}/v1/states` lists (`ODISHA` as `ORISSA`, `PUDUCHERRY` as
+`PONDICHERRY`, Outside India as `OUT OF INDIA`; Dadra and Nagar Haveli and Daman and Diu is
+asked once under each old name). The list is read once a day; if it cannot be read the
+built-in names are used (`nseinfo.states.ts`). The key never leaves the server. Each call has a timeout and retries (it honours
 `Retry-After`), and answers are cached in memory for `NSEINFO_CACHE_TTL_MS`. Nothing from the
 live source is written to the database. External rows are masked like local ones and
 deduplicated against them, with exact name and company matches first. Each row is tagged with
